@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: maskvault
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/server.mjs
+    healthCheckPath: /api/stats
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      - key: SECURE_COOKIE
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      # The MaskVault agent API key. Enter it in the Render dashboard; never commit it.
+      - key: MASKVAULT_AGENT_KEY
+        sync: false

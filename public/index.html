@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MaskVault</title>
+  <meta name="description" content="Mask personal data before you paste it into ChatGPT or Claude, then restore the AI's reply. Your re-identification map stays sealed in a Terminal 3 TEE vault.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="6" fill="currentColor" opacity=".14"/><rect x="7" y="13" width="7" height="6" rx="2" fill="currentColor"/><rect x="17" y="13" width="8" height="6" rx="2" fill="currentColor" opacity=".55"/></svg>
+      <span>MaskVault</span>
+    </a>
+    <span class="badge" id="netBadge" data-i18n="badge">T3N testnet</span>
+    <div class="top-actions">
+      <button class="ghost" id="langBtn" type="button">中文</button>
+      <span class="who" id="who" hidden></span>
+      <button class="primary small" id="signInBtn" type="button" data-i18n="signIn">Sign in</button>
+      <button class="ghost small" id="signOutBtn" type="button" hidden data-i18n="signOut">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1 data-i18n="heroTitle">Mask it first. Then ask the AI.</h1>
+      <p data-i18n="heroSub">Paste a contract, a medical note, a CV or a customer email. MaskVault swaps names, ID numbers, phones and addresses for tokens right in your browser. When the AI answers, restore the real values in one click. The mapping is sealed in a Terminal 3 TEE vault that even we cannot read.</p>
+    </section>
+
+    <div class="flow">
+      <section class="card" id="step1">
+        <div class="card-head">
+          <span class="step">1</span>
+          <h2 data-i18n="s1Title">Paste your text</h2>
+          <button class="ghost small" id="sampleBtn" type="button" data-i18n="sample">Try a sample</button>
+        </div>
+        <textarea id="input" rows="9" spellcheck="false" data-i18n-ph="s1Ph" placeholder="Paste what you want to ask the AI…"></textarea>
+        <details class="opts">
+          <summary data-i18n="options">Masking options</summary>
+          <label class="field"><span data-i18n="customLabel">Extra terms to mask (comma-separated, e.g. company or project names)</span>
+            <input id="customTerms" type="text" autocomplete="off" data-i18n-ph="customPh" placeholder="Acme Corp, Bluefin">
+          </label>
+          <div class="types" id="typeToggles"></div>
+          <p class="hint" data-i18n="customHint">These terms stay in this browser only.</p>
+        </details>
+
+        <div class="card-head sub">
+          <h3 data-i18n="maskedTitle">Masked (safe to paste into any AI)</h3>
+          <span class="count" id="maskCount"></span>
+        </div>
+        <pre class="output" id="masked" aria-live="polite"></pre>
+        <div class="row">
+          <button class="primary" id="copyMasked" type="button" data-i18n="copyMasked">Copy masked text</button>
+          <span class="status" id="sealStatus"></span>
+        </div>
+      </section>
+
+      <section class="card" id="step2">
+        <div class="card-head">
+          <span class="step">2</span>
+          <h2 data-i18n="s2Title">Paste the AI reply</h2>
+        </div>
+        <textarea id="reply" rows="7" spellcheck="false" data-i18n-ph="s2Ph" placeholder="Paste the reply from ChatGPT, Claude or Gemini…"></textarea>
+        <div class="row">
+          <button class="primary" id="restoreBtn" type="button" data-i18n="restore">Restore real values</button>
+          <span class="status" id="restoreStatus"></span>
+        </div>
+        <pre class="output restored" id="restored" aria-live="polite"></pre>
+        <div class="row">
+          <button class="ghost" id="copyRestored" type="button" hidden data-i18n="copyRestored">Copy restored text</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card vault" id="vaultCard">
+      <div class="card-head">
+        <h2 data-i18n="vaultTitle">My T3 vault</h2>
+        <button class="ghost small" id="newSession" type="button" data-i18n="newSession">New conversation</button>
+      </div>
+      <div id="vaultSignedOut">
+        <p data-i18n="vaultPitch">Works without signing in, but the mapping then lives only in this tab. Sign in with email and it is sealed in a Terminal 3 TEE vault: restore from any device, any day, and the restore itself runs inside the vault.</p>
+        <button class="primary" id="signInBtn2" type="button" data-i18n="signInVault">Sign in to the vault</button>
+      </div>
+      <div id="vaultSignedIn" hidden>
+        <p class="hint"><span data-i18n="yourDid">Your DID: </span><code id="didText"></code></p>
+        <ul class="sessions" id="sessionList"></ul>
+        <div class="row">
+          <button class="ghost small danger" id="forgetAll" type="button" data-i18n="forgetAll">Delete everything</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="how">
+      <h2 data-i18n="howTitle">How it protects you</h2>
+      <ol>
+        <li data-i18n="how1">Masking happens in your browser. The original text is never sent to any AI.</li>
+        <li data-i18n="how2">The mapping (e.g. [NAME_1] → Jane Doe) is sealed in a Terminal 3 trusted execution environment. The vault contract has no network access, so the data cannot leave.</li>
+        <li data-i18n="how3">Restoring runs inside the TEE and returns only the result. The mapping itself never leaves the vault, and every access is written to a tamper-evident log.</li>
+        <li data-i18n="how4">Delete all of your records at any time.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <span data-i18n="footer">MaskVault · built on Terminal 3 T3N</span>
+    · <a href="/stats" data-i18n="statsLink">Public usage stats</a>
+  </footer>
+
+  <dialog id="loginDialog">
+    <form method="dialog" id="loginForm">
+      <h2 data-i18n="loginTitle">Sign in to your T3 vault</h2>
+      <p class="hint" data-i18n="loginSub">Terminal 3 emails you a code. Signing in gives you your own decentralised identity (DID).</p>
+      <div id="emailStep">
+        <label class="field"><span>Email</span><input id="emailInput" type="email" autocomplete="email" required></label>
+        <button class="primary" id="sendCode" type="submit" data-i18n="sendCode">Email me a code</button>
+      </div>
+      <div id="codeStep" hidden>
+        <label class="field"><span data-i18n="codeLabel">Code</span><input id="codeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+        <button class="primary" id="verifyCode" type="button" data-i18n="verify">Sign in</button>
+      </div>
+      <p class="status" id="loginStatus"></p>
+      <button class="ghost small close" id="closeLogin" type="button" data-i18n="cancel">Cancel</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

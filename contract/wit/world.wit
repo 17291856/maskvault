@@ -1,0 +1,29 @@
+// Host packages vendored from Terminal-3/agent-vault-starter (trinity testnet-v1.0.12):
+// host:interfaces@2.4.0 and host:tenant@2.0.0, the imports of the `tenant-base` world.
+package z:maskvault@0.1.0;
+
+// No HTTP import: a sealed map can never leave the enclave through this contract.
+world maskvault {
+  import host:tenant/tenant-context@2.0.0;
+  import host:interfaces/logging@2.4.0;
+  import host:interfaces/kv-store@2.4.0;
+
+  export contracts;
+}
+
+interface contracts {
+  record generic-input {
+    input:        option<list<u8>>,
+    user-profile: option<list<u8>>,
+    context:      option<list<u8>>,
+  }
+
+  // Merge token -> real value pairs into one of the caller's masking sessions.
+  seal:     func(req: generic-input) -> result<list<u8>, string>;
+  // Put real values back into an AI reply, inside the enclave. Returns the restored text only.
+  restore:  func(req: generic-input) -> result<list<u8>, string>;
+  // List the caller's sessions: label, token count, timestamps. Never values.
+  sessions: func(req: generic-input) -> result<list<u8>, string>;
+  // Delete one session, or all of the caller's sessions.
+  forget:   func(req: generic-input) -> result<list<u8>, string>;
+}

@@ -1,0 +1,19 @@
+{
+  "name": "maskvault",
+  "version": "0.1.0",
+  "description": "Mask personal data before you paste it into any AI, and restore it afterwards. The re-identification map lives in your private Terminal 3 TEE vault.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "start": "node server/server.mjs",
+    "setup": "node scripts/setup.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@terminal3/t3n-sdk": "5.45.0"
+  }
+}

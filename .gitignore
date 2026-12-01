@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+data/
+contract/target/
+docs/telegram-to-terminal3.md
