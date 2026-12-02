@@ -132,6 +132,37 @@ const DETECTORS = [
   // Payment card, Luhn validated
   (t) => collect(t, /(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/g, TYPES.CARD, { validate: luhnValid }),
 
+  // Card last-4 digits (English & Chinese)
+  (t) =>
+    collectGroup(
+      t,
+      `\\b(?:last\\s+(?:four|4)\\s+digits\\s+of\\s+(?:my\\s+|your\\s+|the\\s+)?(?:credit\\s+|debit\\s+|payment\\s+)?card|(?:credit\\s+|debit\\s+|payment\\s+)?card\\s+(?:ending\\s+in|last\\s+(?:four|4)(?:\\s+digits)?))\\s*(?:are|is|[:：])?\\s*(\\d{4})\\b`,
+      'gi',
+      TYPES.CARD,
+      1,
+    ),
+  (t) => collectGroup(t, `(?:信用卡|卡號|卡片)(?:末四碼|後四碼|末4碼|後4碼)${LABEL_SEP}(\\d{4})(?!\\d)`, 'g', TYPES.CARD, 1),
+
+  // Card expiry date (labelled MM/YY or MM/YYYY)
+  (t) =>
+    collectGroup(
+      t,
+      `(?:\\b(?:exp(?:iry|iration)?(?:\\s+date)?|expires|valid\\s+thru)|有效期限|有效期|到期日)\\s*(?:[:：]|is|on)?\\s*((?:0[1-9]|1[0-2])\\s?[/\\-]\\s?(?:\\d{2}|\\d{4}))(?!\\d)`,
+      'gi',
+      TYPES.CARD,
+      1,
+    ),
+
+  // Card CVV / CVC / security code (strictly labelled, 3-4 digits)
+  (t) =>
+    collectGroup(
+      t,
+      `(?:\\b(?:CVV2?|CVC2?|security\\s+code)|卡片安全碼|信用卡安全碼|安全碼)\\s*(?:[:：]|is)?\\s*(\\d{3,4})(?!\\d)`,
+      'gi',
+      TYPES.CARD,
+      1,
+    ),
+
   // Mobile: 0912-345-678, 0912345678, +886 912 345 678
   (t) => collect(t, /(?<![\d+])(?:\+886[-\s]?|0)9\d{2}[-\s]?\d{3}[-\s]?\d{3}(?!\d)/g, TYPES.PHONE),
 
@@ -203,34 +234,109 @@ const DETECTORS = [
       1,
     ),
 
-  // English self-introductions: "I'm John Smith", "My name is Emily Chen" (2-3 capitalised words)
+  // English self-introductions: "I'm John Smith", "My name is Emily Chen", "my name is Sarah Jenkins" (2-3 capitalised words)
   (t) =>
-    collectGroup(t, `(?:\\bI am|\\bI'm|\\bI’m|\\bMy name is)\\s+([A-Z][a-z]+(?:[ -][A-Z][a-z]+){1,2})\\b`, 'g', TYPES.NAME, 1),
+    collectGroup(t, `\\b(?:I am|I'm|I’m|[Mm]y (?:full )?name is)\\s+([A-Z][a-z]+(?:[ -][A-Z][a-z]+){1,2})\\b`, 'g', TYPES.NAME, 1),
 
   // English honorifics: "Ms. Emily Chen", "Mr Smith", "Dr. Jane Doe"
   (t) => collectGroup(t, `\\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\\.?\\s+([A-Z][a-z]+(?:[ -][A-Z][a-z]+){0,2})\\b`, 'g', TYPES.NAME, 1),
 
-  // US Social Security number (rejects 000/666/9xx areas, 00 groups, 0000 serials)
+  // English contact / relationship phrases: "my sister, Elena Vance", "emergency contact is Elena Vance"
+  (t) =>
+    collectGroup(
+      t,
+      `\\b(?:[Ee]mergency\\s+contact|[Cc]ontact|[Ss]ister|[Bb]rother|[Ww]ife|[Hh]usband|[Ss]pouse|[Pp]artner|[Mm]other|[Ff]ather|[Mm]om|[Dd]ad|[Dd]aughter|[Ss]on|[Pp]arent|[Ff]riend|[Mm]anager|[Ll]andlord|[Tt]enant|[Ll]awyer|[Aa]ttorney|[Dd]octor|[Cc]olleague|[Cc]oworker|[Ss]upervisor|[Aa]ssistant)(?:\\s+is|,)?\\s+([A-Z][a-z]+(?:[ -][A-Z][a-z]+){1,2})\\b`,
+      'g',
+      TYPES.NAME,
+      1,
+    ),
+
+  // US Social Security number (unlabelled: rejects 000/666/9xx areas, 00 groups, 0000 serials)
   (t) => collect(t, /(?<![\d-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\d-])/g, TYPES.ID),
+
+  // Labelled SSN / ITIN (allows 9xx ITIN / synthetic test numbers when explicitly labelled)
+  (t) =>
+    collectGroup(
+      t,
+      `(?:\\b(?:SSN|Social\\s+Security(?:\\s+(?:Number|No\\.?))?|ITIN)|社會安全碼|社保號碼)\\s*(?:[:：]|is|#)?\\s*(\\d{3}-\\d{2}-\\d{4})(?![\\d-])`,
+      'gi',
+      TYPES.ID,
+      1,
+    ),
+
+  // Partial / last-4 SSN: "last four digits of my SSN are 0000", "SSN ending in 1234"
+  (t) =>
+    collectGroup(
+      t,
+      `\\b(?:last\\s+(?:four|4)\\s+digits\\s+of\\s+(?:my\\s+|your\\s+|their\\s+|his\\s+|her\\s+)?(?:SSN|Social Security(?:\\s+Number)?)|(?:SSN|Social Security(?:\\s+Number)?)\\s+(?:ending\\s+in|last\\s+(?:four|4)(?:\\s+digits)?))\\s*(?:are|is|[:：])?\\s*(\\d{4})\\b`,
+      'gi',
+      TYPES.ID,
+      1,
+    ),
+
+  // Labelled employee / member / customer / student / patient / account IDs & Driver's License / Tax ID
+  (t) =>
+    collectGroup(
+      t,
+      `\\b(?:employee|staff|member|customer|student|patient|badge|user|account|client|case|policy|claim|reference|ref)\\s*(?:ID|number|no\\.?)\\s*(?:[:：]|is)\\s*(#?[A-Za-z0-9][A-Za-z0-9-]{2,24})(?![A-Za-z0-9-])`,
+      'gi',
+      TYPES.ID,
+      1,
+      (v) => /\d/.test(v),
+    ),
+  (t) =>
+    collectGroup(
+      t,
+      `\\b(?:driver'?s?\\s*licen[sc]e|DL|state\\s+ID|tax\\s+ID|TIN)(?:\\s*(?:ID|number|no\\.?|#))?\\s*(?:[:：]|is)?\\s*(#?[A-Za-z0-9][A-Za-z0-9-]{3,20})(?![A-Za-z0-9-])`,
+      'gi',
+      TYPES.ID,
+      1,
+      (v) => /\d/.test(v),
+    ),
+  (t) =>
+    collectGroup(
+      t,
+      `(?:員工編號|工號|學號|病歷號|會員編號|統一編號|駕照號碼|駕照字號|駕照|駕駛執照|稅籍編號|稅號)${LABEL_SEP}(#?[A-Za-z0-9][A-Za-z0-9-]{3,20})(?![A-Za-z0-9-])`,
+      'g',
+      TYPES.ID,
+      1,
+      (v) => /\d/.test(v),
+    ),
 
   // International / North American phones: +1 415-555-0132, (415) 555-0132, +44 20 7946 0958
   (t) => collect(t, /(?<![\w+])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]\d{3,4}[\s.-]\d{3,4}(?![\w-])/g, TYPES.PHONE),
 
-  // English street addresses: "1600 Pennsylvania Ave", "221B Baker Street, Apt 4"
+  // English street addresses, optionally with unit and City, ST ZIP
   (t) =>
     collect(
       t,
-      /\b\d{1,6}[A-Z]?\s+(?:[A-Z][a-z]+\s){1,4}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Way|Court|Ct|Place|Pl)\b\.?(?:,?\s*(?:Apt|Suite|Unit)\.?\s*\w+)?/g,
+      /\b\d{1,6}[A-Z]?\s+(?:[A-Z][a-z]+\s){1,4}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Way|Court|Ct|Place|Pl|Terrace|Ter|Trail|Trl|Circle|Cir|Parkway|Pkwy|Square|Sq|Loop|Highway|Hwy|Plaza|Crescent|Cres)\b\.?(?:,?\s*(?:Apt|Suite|Ste|Unit|Floor|Fl|#)\.?\s*[A-Za-z0-9-]+)?(?:,\s*[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2},\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?/g,
       TYPES.ADDRESS,
     ),
 
-  // Date of birth (labelled)
+  // Date of birth (labelled, numeric or written English months)
   (t) =>
     collectGroup(
       t,
-      `(?:出生日期|出生年月日|生日|出生|DOB|Date of birth|Birthday)${LABEL_SEP}((?:民國\\s?\\d{2,3}\\s?年\\s?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?日)|(?:\\d{4}\\s?年\\s?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?日)|(?:\\d{2,4}[/.-]\\d{1,2}[/.-]\\d{1,2}))`,
+      `(?:出生日期|出生年月日|生日|出生|DOB|Date of birth|Birthday|born(?:\\s+on)?)(?:\\s*[:：]\\s*|\\s+(?:is\\s+)?)((?:民國\\s?\\d{2,3}\\s?年\\s?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?日)|(?:\\d{4}\\s?年\\s?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?日)|(?:\\d{2,4}[/.-]\\d{1,2}[/.-]\\d{1,2})|(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})|(?:\\d{1,2}(?:st|nd|rd|th)?\\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?,?\\s+\\d{4}))`,
       'gi',
       TYPES.DOB,
+      1,
+    ),
+
+  // Company / organisation names with legal suffixes or after "work ... at"
+  (t) =>
+    collect(
+      t,
+      /\b[A-Z][A-Za-z0-9&'-]*(?:\.[A-Za-z0-9&'-]+)*(?:\s+[A-Z][A-Za-z0-9&'-]*(?:\.[A-Za-z0-9&'-]+)*){0,4},?\s+(?:Corporation|Corp\.?|Incorporated|Inc\.?|L\.?L\.?C\.?|Ltd\.?|Limited|LLP|PLC|GmbH|Pte\.?\s*Ltd\.?|Co\.,?\s*Ltd\.?)(?=\s|$|[.,;:!?)}\]])/g,
+      TYPES.CUSTOM,
+    ),
+  (t) =>
+    collectGroup(
+      t,
+      `\\b(?:work(?:ing|ed|s)?|employed)\\s+(?:as\\s+(?:an?\\s+)?[^,.;\\n]{2,50}?\\s+)?at\\s+([A-Z][A-Za-z0-9&'-]*(?:\\.[A-Za-z0-9&'-]+)*(?:\\s+[A-Z][A-Za-z0-9&'-]*(?:\\.[A-Za-z0-9&'-]+)*){0,3})(?=\\s|$|[.,;:!?)\\]])`,
+      'g',
+      TYPES.CUSTOM,
       1,
     ),
 
@@ -271,9 +377,10 @@ function detectCustom(text, customTerms) {
 }
 
 // Once a value is known to be sensitive, mask every other occurrence of it too.
+// Skip short pure-digit values (e.g. SSN last-4 "0000") so they never corrupt numbers like "$10,000".
 function propagate(text, spans) {
   const seen = new Map();
-  for (const s of spans) if (s.value.length >= 2 && !seen.has(s.value)) seen.set(s.value, s.type);
+  for (const s of spans) if (s.value.length >= 2 && !/^\d{1,5}$/.test(s.value) && !seen.has(s.value)) seen.set(s.value, s.type);
   const out = [];
   for (const [value, type] of seen) {
     let from = 0;
@@ -309,12 +416,14 @@ export function createVault() {
 /**
  * Mask personal data in `text`.
  * @param {string} text
- * @param {{ vault?: {tokens: Record<string,string>}, customTerms?: Array<string|{value:string,type?:string}>, disabledTypes?: string[] }} [opts]
+ * @param {{ vault?: {tokens: Record<string,string>}, customTerms?: Array<string|{value:string,type?:string}>, disabledTypes?: string[], skipValues?: Iterable<string> }} [opts]
+ *   skipValues: exact values the user chose to leave unmasked (e.g. unticked in a review list).
  */
 export function mask(text, opts = {}) {
   const vault = opts.vault ? structuredClone(opts.vault) : createVault();
   vault.tokens ??= {};
   const disabled = new Set(opts.disabledTypes ?? []);
+  const skip = new Set([...(opts.skipValues ?? [])].map((v) => String(v)));
   const input = String(text ?? '');
 
   // Never re-mask tokens that are already in the text.
@@ -325,6 +434,7 @@ export function mask(text, opts = {}) {
   const known = Object.entries(vault.tokens).map(([token, value]) => ({ value, type: token.slice(1, token.lastIndexOf('_')) }));
   spans = spans.filter((s) => !disabled.has(s.type));
   spans = [...spans, ...propagate(input, [...spans, ...known.filter((k) => !disabled.has(k.type))])];
+  if (skip.size) spans = spans.filter((s) => !skip.has(s.value));
   spans = resolveOverlaps(spans, protectedRanges);
 
   const valueToToken = new Map(Object.entries(vault.tokens).map(([token, value]) => [`${token.slice(1, token.lastIndexOf('_'))}\u0000${value}`, token]));

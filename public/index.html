@@ -42,6 +42,7 @@
           <button class="ghost small" id="sampleBtn" type="button" data-i18n="sample">Try a sample</button>
         </div>
         <textarea id="input" rows="9" spellcheck="false" data-i18n-ph="s1Ph" placeholder="Paste what you want to ask the AI…"></textarea>
+        <div class="row tight"><button class="ghost small" id="addSel" type="button" data-i18n="addSel">Mask selected text</button><span class="status" id="addSelStatus"></span></div>
         <details class="opts">
           <summary data-i18n="options">Masking options</summary>
           <label class="field"><span data-i18n="customLabel">Extra terms to mask (comma-separated, e.g. company or project names)</span>
@@ -56,6 +57,8 @@
           <span class="count" id="maskCount"></span>
         </div>
         <pre class="output" id="masked" aria-live="polite"></pre>
+        <div class="chips" id="entityList" aria-label="Detected personal data"></div>
+        <p class="hint" id="chipHint" hidden></p>
         <div class="row">
           <button class="primary" id="copyMasked" type="button" data-i18n="copyMasked">Copy masked text</button>
           <span class="status" id="sealStatus"></span>
@@ -85,13 +88,14 @@
         <button class="ghost small" id="newSession" type="button" data-i18n="newSession">New conversation</button>
       </div>
       <div id="vaultSignedOut">
-        <p data-i18n="vaultPitch">Works without signing in, but the mapping then lives only in this tab. Sign in with email and it is sealed in a Terminal 3 TEE vault: restore from any device, any day, and the restore itself runs inside the vault.</p>
-        <button class="primary" id="signInBtn2" type="button" data-i18n="signInVault">Sign in to the vault</button>
+        <p data-i18n="vaultPitch">Ready right away — the first time you mask personal data here, MaskVault automatically creates a guest Terminal 3 DID for this browser and seals your mapping in a TEE vault. Sign in with email anytime to sync and restore across devices.</p>
+        <button class="primary" id="signInBtn2" type="button" data-i18n="signInVault">Sign in with email (optional)</button>
       </div>
       <div id="vaultSignedIn" hidden>
-        <p class="hint"><span data-i18n="yourDid">Your DID: </span><code id="didText"></code></p>
+        <p class="hint"><span class="badge" id="vaultKind"></span> <span data-i18n="yourDid">Your DID: </span><code id="didText"></code></p>
         <ul class="sessions" id="sessionList"></ul>
         <div class="row">
+          <button class="primary small" id="upgradeEmailBtn" type="button" hidden data-i18n="upgradeEmail">Sign in with email to sync across devices</button>
           <button class="ghost small danger" id="forgetAll" type="button" data-i18n="forgetAll">Delete everything</button>
         </div>
       </div>
@@ -105,6 +109,7 @@
         <li data-i18n="how3">Restoring runs inside the TEE and returns only the result. The mapping itself never leaves the vault, and every access is written to a tamper-evident log.</li>
         <li data-i18n="how4">Delete all of your records at any time.</li>
         <li data-i18n="how5">Honest note: new Terminal 3 accounts have no credits to call the vault themselves, so the MaskVault server relays your calls today. It passes data through memory only, writes nothing to disk and logs no content, and the contract accepts a named user only from the MaskVault agent. Once T3 supports zero-credit delegation, calls will go straight from your own identity.</li>
+        <li data-i18n="how6">Guest DID disclosure: if you haven't signed in with email, your first real mask generates one browser-local key and authenticates a single guest DID for this browser on Terminal 3. Idle visitors never create a DID, and every recorded T3 call comes from real masking or restore usage.</li>
       </ol>
     </section>
   </main>

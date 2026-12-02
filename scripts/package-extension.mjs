@@ -18,7 +18,7 @@ await rm(zip, { force: true });
 
 // Files sit at the zip root; Windows "Extract All" puts them in a maskvault-extension folder.
 if (process.platform === 'win32') {
-  execFileSync('powershell.exe', ['-NoProfile', '-Command', `Compress-Archive -Path '${path.join(ROOT, 'extension')}\\*' -DestinationPath '${zip}' -Force`], { stdio: 'inherit' });
+  execFileSync('powershell.exe', ['-NoProfile', '-Command', `$ProgressPreference = 'SilentlyContinue'; Compress-Archive -Path '${path.join(ROOT, 'extension')}\\*' -DestinationPath '${zip}' -Force`], { stdio: 'inherit' });
 } else {
   execFileSync('zip', ['-r', '-q', zip, '.'], { cwd: path.join(ROOT, 'extension'), stdio: 'inherit' });
 }

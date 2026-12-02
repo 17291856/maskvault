@@ -10,16 +10,23 @@ const I18N = {
     s1Title: '貼上原文', sample: '放範例', s1Ph: '在這裡貼上要問 AI 的文字……', options: '遮罩設定',
     customLabel: '也要遮的詞（用逗號分隔，例如公司名、專案代號）', customPh: '晨光科技, Bluefin', customHint: '這些詞只存在你這台瀏覽器。',
     maskedTitle: '遮罩後（可以安心貼給 AI）', copyMasked: '複製遮罩後文字',
+    chipHint: '點一下可以取消或恢復遮罩這一項。', addSel: '把選取的文字加入遮罩',
+    addSelNone: '先在上面的框框裡選取要遮的文字', addSelDone: (v) => `「${v}」已加入遮罩詞，以後都會遮`, keep: '保留',
     s2Title: '貼上 AI 的回答', s2Ph: '把 ChatGPT、Claude、Gemini 的回答貼回來……', restore: '還原真實資料', copyRestored: '複製還原結果',
     vaultTitle: '我的 T3 保險庫', newSession: '開新對話',
-    vaultPitch: '沒登入也能用，但對照表只存在這個分頁，關掉就沒了。用 Email 登入後，對照表會封存在 Terminal 3 的 TEE 保險庫：換電腦、隔天再回來都能還原，而且還原是在保險庫裡完成的。',
-    signInVault: '用 Email 登入保險庫', yourDid: '你的 DID：', forgetAll: '刪除全部紀錄',
+    vaultPitch: '打開就能用，免註冊：第一次複製遮罩後文字時，MaskVault 會在背景為這台瀏覽器建立一個訪客 Terminal 3 DID，把對照表封存在 TEE 保險庫。想換電腦還原，再隨時用 Email 登入即可。',
+    signInVault: '用 Email 登入（選填）', yourDid: '你的 DID：', forgetAll: '刪除全部紀錄',
+    guestBadge: '訪客 DID（這台瀏覽器）', emailBadge: 'Email DID（可跨裝置）',
+    guestPrefix: '訪客 · ', upgradeEmail: '用 Email 登入以跨裝置還原',
+    creatingGuest: '建立這台瀏覽器的訪客保險庫並封存中……',
+    sealedGuest: (n) => `已封存 ${n} 組對照到這台瀏覽器的訪客 T3 保險庫`,
     howTitle: '怎麼保護你',
     how1: '遮罩在你的瀏覽器裡完成，原文不會送到任何 AI。',
     how2: '對照表（例如 [NAME_1] → 王小明）封存在 Terminal 3 的可信執行環境（TEE）。保險庫合約沒有對外連網的能力，資料出不去。',
     how3: '還原在 TEE 裡做完才回傳結果，對照表本身從不離開保險庫，每一次存取都留下不可竄改的紀錄。',
     how4: '隨時可以一鍵刪除你的全部紀錄。',
     how5: '老實說明：新的 Terminal 3 帳號沒有 credits，無法自己呼叫保險庫，所以目前由 MaskVault 伺服器代為轉送。伺服器只在記憶體中轉交、不寫入硬碟、不記錄內容；合約只接受 MaskVault 代理代他人操作。等 Terminal 3 開放免 credits 授權，就會改成由你自己的身分直接呼叫。',
+    how6: '訪客 DID 透明揭露：若尚未用 Email 登入，第一次實際遮罩個資時，瀏覽器會在本地產生一把專屬金鑰並登入一個訪客 T3 DID（就像錢包自動產生地址）。純瀏覽不按遮罩不會建立任何假 DID，T3 紀錄上的每一次呼叫都來自真實使用。',
     footer: 'MaskVault · 建構於 Terminal 3 T3N', statsLink: '公開使用數據',
     loginTitle: '登入 T3 保險庫', loginSub: 'Terminal 3 會寄一組驗證碼到你的信箱，登入後你會有自己的去中心化身分（DID）。',
     sendCode: '寄驗證碼', codeLabel: '驗證碼', verify: '登入', cancel: '取消',
@@ -43,16 +50,23 @@ const I18N = {
     s1Title: 'Paste your text', sample: 'Try a sample', s1Ph: 'Paste what you want to ask the AI…', options: 'Masking options',
     customLabel: 'Extra terms to mask (comma-separated, e.g. company or project names)', customPh: 'Acme Corp, Bluefin', customHint: 'These terms stay in this browser only.',
     maskedTitle: 'Masked (safe to paste into any AI)', copyMasked: 'Copy masked text',
+    chipHint: 'Click an item to keep it as is, click again to mask it.', addSel: 'Mask selected text',
+    addSelNone: 'Select the text to mask in the box above first', addSelDone: (v) => `"${v}" added to your mask terms`, keep: 'kept',
     s2Title: 'Paste the AI reply', s2Ph: 'Paste the reply from ChatGPT, Claude or Gemini…', restore: 'Restore real values', copyRestored: 'Copy restored text',
     vaultTitle: 'My T3 vault', newSession: 'New conversation',
-    vaultPitch: 'Works without signing in, but the mapping then lives only in this tab. Sign in with email and it is sealed in a Terminal 3 TEE vault: restore from any device, any day, and the restore itself runs inside the vault.',
-    signInVault: 'Sign in to the vault', yourDid: 'Your DID: ', forgetAll: 'Delete everything',
+    vaultPitch: 'Ready right away — the first time you mask personal data here, MaskVault automatically creates a guest Terminal 3 DID for this browser and seals your mapping in a TEE vault. Sign in with email anytime to sync and restore across devices.',
+    signInVault: 'Sign in with email (optional)', yourDid: 'Your DID: ', forgetAll: 'Delete everything',
+    guestBadge: 'Guest DID (this browser)', emailBadge: 'Email DID (cross-device)',
+    guestPrefix: 'Guest · ', upgradeEmail: 'Sign in with email to sync across devices',
+    creatingGuest: 'Creating browser guest vault & sealing…',
+    sealedGuest: (n) => `Sealed ${n} pair${n === 1 ? '' : 's'} into this browser's guest T3 vault`,
     howTitle: 'How it protects you',
     how1: 'Masking happens in your browser. The original text is never sent to any AI.',
     how2: 'The mapping (e.g. [NAME_1] → Jane Doe) is sealed in a Terminal 3 trusted execution environment. The vault contract has no network access, so the data cannot leave.',
     how3: 'Restoring runs inside the TEE and returns only the result. The mapping itself never leaves the vault, and every access is written to a tamper-evident log.',
     how4: 'Delete all of your records at any time.',
     how5: 'Honest note: new Terminal 3 accounts have no credits to call the vault themselves, so the MaskVault server relays your calls today. It passes data through memory only, writes nothing to disk and logs no content, and the contract accepts a named user only from the MaskVault agent. Once T3 supports zero-credit delegation, calls will go straight from your own identity.',
+    how6: 'Guest DID disclosure: if you haven\'t signed in with email, your first real mask generates one browser-local key and authenticates a single guest DID for this browser on Terminal 3. Idle visitors never create a DID, and every recorded T3 call comes from real masking or restore usage.',
     footer: 'MaskVault · built on Terminal 3 T3N', statsLink: 'Public usage stats',
     loginTitle: 'Sign in to your T3 vault', loginSub: 'Terminal 3 emails you a code. Signing in gives you your own decentralised identity (DID).',
     sendCode: 'Email me a code', codeLabel: 'Code', verify: 'Sign in', cancel: 'Cancel',
@@ -83,14 +97,16 @@ const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries([
   'input', 'masked', 'maskCount', 'copyMasked', 'sealStatus', 'reply', 'restoreBtn', 'restoreStatus', 'restored', 'copyRestored',
   'customTerms', 'typeToggles', 'sampleBtn', 'langBtn', 'signInBtn', 'signInBtn2', 'signOutBtn', 'who', 'netBadge',
-  'vaultSignedOut', 'vaultSignedIn', 'didText', 'sessionList', 'newSession', 'forgetAll',
+  'vaultSignedOut', 'vaultSignedIn', 'vaultKind', 'didText', 'sessionList', 'newSession', 'upgradeEmailBtn', 'forgetAll',
   'loginDialog', 'loginForm', 'emailStep', 'codeStep', 'emailInput', 'codeInput', 'sendCode', 'verifyCode', 'loginStatus', 'closeLogin',
 ].map((id) => [id, $(id)]));
 
 // ---------- state ----------
 const state = {
   did: null,
+  authKind: null, // null | 'guest' | 'email'
   disabled: new Set(store.get('disabled', [])),
+  skip: new Set(), // values the user clicked to keep unmasked
   session: null, // { id, label, vault: {tokens}, sealed: Set, startAfter: {}, remoteCount }
   sessions: [],
   lastMask: null,
@@ -156,16 +172,68 @@ function renderMask() {
     els.maskCount.textContent = '';
     return;
   }
-  const r = mask(text, {
+  const opts = {
     vault: state.session.vault,
     customTerms: customTerms(),
     disabledTypes: [...state.disabled],
     startAfter: state.session.startAfter,
-  });
+  };
+  const all = mask(text, opts);
+  const r = state.skip.size ? mask(text, { ...opts, skipValues: [...state.skip] }) : all;
   state.lastMask = r;
   renderTokens(els.masked, r.masked);
   const unique = new Set(r.entities.map((e) => e.token)).size;
   els.maskCount.textContent = unique ? t('found', unique) : t('none');
+  renderEntities(all.entities);
+}
+
+// One chip per detected value: click to keep it as is (or mask it again).
+function renderEntities(entities) {
+  const list = document.getElementById('entityList');
+  const hint = document.getElementById('chipHint');
+  const seen = new Map();
+  for (const e of entities) if (!seen.has(e.value)) seen.set(e.value, e);
+  list.replaceChildren(...[...seen.values()].map((e) => {
+    const kept = state.skip.has(e.value);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `chip${kept ? ' kept' : ''}`;
+    b.setAttribute('aria-pressed', String(!kept));
+    const v = document.createElement('span');
+    v.className = 'chip-val';
+    v.textContent = e.value.length > 40 ? `${e.value.slice(0, 37)}…` : e.value;
+    const tag = document.createElement('span');
+    tag.className = 'chip-tag';
+    tag.textContent = kept ? t('keep') : (t('typeNames')[e.type] ?? e.type);
+    b.append(v, tag);
+    b.title = e.value;
+    b.addEventListener('click', () => {
+      kept ? state.skip.delete(e.value) : state.skip.add(e.value);
+      renderMask();
+    });
+    return b;
+  }));
+  hint.hidden = seen.size === 0;
+  hint.textContent = t('chipHint');
+}
+
+function addSelectionToTerms() {
+  const el = els.input;
+  const sel = el.value.slice(el.selectionStart, el.selectionEnd).replace(/\s+/g, ' ').trim();
+  const status = document.getElementById('addSelStatus');
+  if (sel.length < 2) {
+    status.textContent = t('addSelNone');
+    status.className = 'status err';
+    return;
+  }
+  const terms = els.customTerms.value.split(/[,，、\n]/).map((s) => s.trim()).filter(Boolean);
+  if (!terms.some((x) => x.toLowerCase() === sel.toLowerCase())) terms.push(sel);
+  els.customTerms.value = terms.join(', ');
+  store.set('customTerms', els.customTerms.value);
+  state.skip.delete(sel);
+  status.textContent = t('addSelDone', sel.length > 30 ? `${sel.slice(0, 27)}…` : sel);
+  status.className = 'status ok';
+  renderMask();
 }
 
 function setStatus(el, msg, kind = '') {
@@ -174,14 +242,18 @@ function setStatus(el, msg, kind = '') {
 }
 
 function renderSessions() {
-  const signedIn = Boolean(state.did);
-  els.vaultSignedOut.hidden = signedIn;
-  els.vaultSignedIn.hidden = !signedIn;
-  els.signInBtn.hidden = signedIn;
-  els.signOutBtn.hidden = !signedIn;
-  els.who.hidden = !signedIn;
-  if (signedIn) {
-    els.who.textContent = `${state.did.slice(0, 14)}…${state.did.slice(-4)}`;
+  const hasVault = Boolean(state.did);
+  const isEmail = state.authKind === 'email';
+  els.vaultSignedOut.hidden = hasVault;
+  els.vaultSignedIn.hidden = !hasVault;
+  els.signInBtn.hidden = isEmail;
+  els.signOutBtn.hidden = !isEmail;
+  els.upgradeEmailBtn.hidden = !hasVault || isEmail;
+  els.who.hidden = !hasVault;
+  if (hasVault) {
+    const shortDid = `${state.did.slice(0, 14)}…${state.did.slice(-4)}`;
+    els.who.textContent = isEmail ? shortDid : `${t('guestPrefix')}${shortDid}`;
+    els.vaultKind.textContent = t(isEmail ? 'emailBadge' : 'guestBadge');
     els.didText.textContent = state.did;
   }
   els.sessionList.replaceChildren(...state.sessions.map((s) => {
@@ -222,10 +294,32 @@ async function api(path, body) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && state.did) { state.did = null; renderSessions(); }
+    if (res.status === 401 && state.did) { state.did = null; state.authKind = null; renderSessions(); }
     throw Object.assign(new Error(data.message || t('err')), { status: res.status, data });
   }
   return data;
+}
+
+function getOrCreateGuestKey() {
+  let key = store.get('guestKey', null);
+  if (typeof key === 'string' && /^(?:0x)?[0-9a-fA-F]{64}$/.test(key)) return key;
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  key = `0x${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+  store.set('guestKey', key);
+  return key;
+}
+
+let guestInflight = null;
+async function ensureGuestSession() {
+  if (state.did) return;
+  guestInflight ??= api('/api/login/guest', { privateKey: getOrCreateGuestKey(), client: 'web' })
+    .then((r) => {
+      state.did = r.did;
+      state.authKind = r.kind || 'guest';
+      renderSessions();
+    })
+    .finally(() => { guestInflight = null; });
+  return guestInflight;
 }
 
 async function refreshSessions() {
@@ -240,10 +334,12 @@ async function checkMe() {
   try {
     const me = await api('/api/me');
     state.did = me.did;
+    state.authKind = me.kind ?? 'email';
     renderSessions();
     await refreshSessions();
   } catch {
     state.did = null;
+    state.authKind = null;
     renderSessions();
   }
 }
@@ -266,23 +362,24 @@ async function onCopyMasked() {
   const ok = await copyText(r.masked);
   if (!ok) setStatus(els.sealStatus, t('copyFail'), 'err');
   const fresh = Object.fromEntries(Object.entries(r.vault.tokens).filter(([tok]) => !state.session.sealed.has(tok)));
-  if (!state.did) {
-    if (ok) setStatus(els.sealStatus, t('localOnly'));
-    return;
-  }
   if (!Object.keys(fresh).length) {
     if (ok) setStatus(els.sealStatus, t('copied'), 'ok');
     return;
   }
-  setStatus(els.sealStatus, t('sealing'));
   els.copyMasked.disabled = true;
   try {
+    if (!state.did) {
+      setStatus(els.sealStatus, t('creatingGuest'));
+      await ensureGuestSession();
+    }
+    setStatus(els.sealStatus, t('sealing'));
     await api('/api/vault/seal', { session: state.session.id, label: state.session.label, tokens: fresh });
     Object.keys(fresh).forEach((tok) => state.session.sealed.add(tok));
-    setStatus(els.sealStatus, `${ok ? t('copied') + ' · ' : ''}${t('sealed', Object.keys(fresh).length)}`, 'ok');
+    const sealedMsg = t(state.authKind === 'guest' ? 'sealedGuest' : 'sealed', Object.keys(fresh).length);
+    setStatus(els.sealStatus, `${ok ? t('copied') + ' · ' : ''}${sealedMsg}`, 'ok');
     refreshSessions();
   } catch (e) {
-    setStatus(els.sealStatus, e.message, 'err');
+    setStatus(els.sealStatus, `${ok ? t('localOnly') + ' · ' : ''}${e.message}`, 'err');
   } finally {
     els.copyMasked.disabled = false;
   }
@@ -385,7 +482,12 @@ async function verify() {
   setStatus(els.loginStatus, t('verifying'));
   try {
     const r = await api('/api/login/verify', { loginId, code });
+    if (state.did !== r.did) {
+      state.session.sealed.clear();
+      state.session.remoteCount = 0;
+    }
     state.did = r.did;
+    state.authKind = r.kind || 'email';
     setStatus(els.loginStatus, t('signedIn'), 'ok');
     els.loginDialog.close();
     els.codeInput.value = '';
@@ -408,17 +510,21 @@ els.input.addEventListener('input', () => { clearTimeout(timer); timer = setTime
 els.customTerms.value = store.get('customTerms', '');
 els.customTerms.addEventListener('input', () => { store.set('customTerms', els.customTerms.value); renderMask(); });
 els.copyMasked.addEventListener('click', onCopyMasked);
+document.getElementById('addSel').addEventListener('mousedown', (e) => e.preventDefault());
+document.getElementById('addSel').addEventListener('click', addSelectionToTerms);
 els.restoreBtn.addEventListener('click', onRestore);
 els.copyRestored.addEventListener('click', () => copyText(els.restored.textContent));
 els.sampleBtn.addEventListener('click', () => { els.input.value = t('sampleText'); renderMask(); });
 els.langBtn.addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); applyI18n(); });
 els.signInBtn.addEventListener('click', openLogin);
 els.signInBtn2.addEventListener('click', openLogin);
+els.upgradeEmailBtn.addEventListener('click', openLogin);
 els.closeLogin.addEventListener('click', () => els.loginDialog.close());
 els.verifyCode.addEventListener('click', verify);
 els.signOutBtn.addEventListener('click', async () => {
   await api('/api/logout', {}).catch(() => {});
   state.did = null;
+  state.authKind = null;
   state.sessions = [];
   newSession();
   renderSessions();

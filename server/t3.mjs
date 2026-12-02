@@ -94,6 +94,23 @@ export async function connectUserByEmail(email, getOtpCode, locale) {
   return { t3n, did };
 }
 
+/**
+ * Browser guest session via an ephemeral Ethereum key generated in the user's
+ * browser. Never logs the key. Same private key -> same DID.
+ */
+export async function connectUserByEthKey(privateKey) {
+  const key = privateKey.startsWith('0x') ? privateKey : `0x${privateKey}`;
+  const address = eth_get_address(key);
+  const t3n = new T3nClient({
+    trustAnchor: await anchor(),
+    wasmComponent: await wasm(),
+    handlers: { EthSign: metamask_sign(address, undefined, key) },
+  });
+  await t3n.handshake();
+  const did = (await t3n.authenticate(createEthAuthInput(address))).value;
+  return { t3n, did };
+}
+
 export async function loadConfig() {
   try {
     return JSON.parse(await readFile(CONFIG_PATH, 'utf8'));

@@ -67,6 +67,90 @@ test('English personal data', () => {
   assert.equal(new Set(r.entities.map((e) => e.token)).size, 7);
 });
 
+test('English application paragraph with written DOB, full US address, company, employee ID, and SSN last-4', () => {
+  const text =
+    'Hi, my name is Sarah Jenkins, and I was born on October 12, 1991. ' +
+    'I currently live at 418 Maple Avenue, Suite 302, Austin, TX 78701, and I work as a Senior Product Designer at Globex Corporation. ' +
+    'If you need to reach me regarding my recent application, you can call my mobile at +1 (512) 555-0194 or send an email to s.jenkins.design@example.com. ' +
+    'For verification purposes, my employee ID is EMP-84920 and the last four digits of my SSN are 0000.';
+  const r = mask(text);
+  for (const v of [
+    'Sarah Jenkins',
+    'October 12, 1991',
+    '418 Maple Avenue, Suite 302, Austin, TX 78701',
+    'Globex Corporation',
+    '+1 (512) 555-0194',
+    's.jenkins.design@example.com',
+    'EMP-84920',
+    '0000',
+  ]) {
+    assert.ok(!r.masked.includes(v), `${v} should be masked: ${r.masked}`);
+  }
+  assert.ok(r.masked.includes('Senior Product Designer'), 'generic job title stays readable');
+  assert.ok(r.masked.includes('at [CUSTOM_1]. If you need'), 'company match stops before sentence period');
+  assert.equal(restore(r.masked, r.vault).restored, text);
+});
+
+test('short numeric IDs (SSN last-4) do not propagate into unrelated amounts', () => {
+  const text = 'The last four digits of my SSN are 0000 and my budget is 10,000 USD (or 3,000,000 JPY).';
+  const r = mask(text);
+  assert.equal(r.masked, 'The last four digits of my SSN are [ID_1] and my budget is 10,000 USD (or 3,000,000 JPY).');
+});
+
+test('Customer Inquiry Log masks Terrace address and #ACC account ID', () => {
+  const text =
+    'Customer Inquiry Log\n' +
+    'Name: Eleanor Vance\n' +
+    'Date of Birth: October 14, 1988\n' +
+    'Phone Number: (555) 019-2834\n' +
+    'Email Address: eleanor.vance.test@example.com\n' +
+    'Mailing Address: 742 Evergreen Terrace, Apt 4B, Springfield, OR 97477\n' +
+    'Account ID: #ACC-884920-TEST\n' +
+    'Message:\nHello, please reach me between 9:00 AM and 5:00 PM PST.';
+  const r = mask(text);
+  for (const v of [
+    'Eleanor Vance',
+    'October 14, 1988',
+    '(555) 019-2834',
+    'eleanor.vance.test@example.com',
+    '742 Evergreen Terrace, Apt 4B, Springfield, OR 97477',
+    '#ACC-884920-TEST',
+  ]) {
+    assert.ok(!r.masked.includes(v), `${v} should be masked: ${r.masked}`);
+  }
+  assert.equal(restore(r.masked, r.vault).restored, text);
+});
+
+test('Customer Profile masks DOB "is" phrasing and emergency contact relationship names', () => {
+  const text =
+    'Customer Profile & Contact Details\n\n' +
+    'My name is Jordan Vance, and I currently reside at 742 Evergreen Terrace, Apt 4B, Springfield, OR 97477. ' +
+    'For any account inquiries or shipping updates, you can reach me on my mobile phone at (555) 019-2834 or via email at jordan.vance.test@example.com. ' +
+    'My date of birth is August 14, 1988, and my registered customer ID is CUST-9084-7721. ' +
+    'Please note that my emergency contact is my sister, Elena Vance, who can be reached at (555) 014-8829.';
+  const r = mask(text);
+  for (const v of [
+    'Jordan Vance',
+    '742 Evergreen Terrace, Apt 4B, Springfield, OR 97477',
+    '(555) 019-2834',
+    'jordan.vance.test@example.com',
+    'August 14, 1988',
+    'CUST-9084-7721',
+    'Elena Vance',
+    '(555) 014-8829',
+  ]) {
+    assert.ok(!r.masked.includes(v), `${v} should be masked: ${r.masked}`);
+  }
+  assert.equal(restore(r.masked, r.vault).restored, text);
+});
+
+test("labelled driver's license and 9xx SSN/ITIN are masked", () => {
+  const text = "Driver's License: TX-84920154, 駕照號碼\tTX-84920154, SSN: 900-45-6789, 社會安全碼：900-45-6789";
+  const r = mask(text);
+  assert.equal(r.masked, "Driver's License: [ID_1], 駕照號碼\t[ID_1], SSN: [ID_2], 社會安全碼：[ID_2]");
+  assert.equal(restore(r.masked, r.vault).restored, text);
+});
+
 test('does not mask ordinary English text', () => {
   const text = "I'm happy to help. I'm writing software today. Meeting at 10:30 in Room 204, version 2.3.1, total 1,250 USD on 2026-12-02.";
   assert.equal(mask(text).masked, text);
@@ -84,6 +168,18 @@ test('payment card and bank account', () => {
   assert.ok(types(r).includes('CARD'));
   assert.ok(types(r).includes('ACCOUNT'));
   assert.ok(!r.masked.includes('4111'));
+});
+
+test('card last-4, expiry date, and CVV are masked without corrupting unrelated numbers', () => {
+  const en = 'My credit card ending in 1111 (exp 08/29, CVV 742) was charged in Room 742.';
+  const rEn = mask(en);
+  assert.equal(rEn.masked, 'My credit card ending in [CARD_1] (exp [CARD_2], CVV [CARD_3]) was charged in Room 742.');
+  assert.equal(restore(rEn.masked, rEn.vault).restored, en);
+
+  const zh = '信用卡末四碼 1111，到期日：08/29，安全碼：742。';
+  const rZh = mask(zh);
+  assert.equal(rZh.masked, '信用卡末四碼 [CARD_1]，到期日：[CARD_2]，安全碼：[CARD_3]。');
+  assert.equal(restore(rZh.masked, rZh.vault).restored, zh);
 });
 
 test('custom terms win and are masked everywhere', () => {
@@ -137,4 +233,15 @@ test('restore does not confuse NAME_1 with NAME_10', () => {
   vault.tokens['[NAME_1]'] = '甲';
   vault.tokens['[NAME_10]'] = '乙';
   assert.equal(restore('[NAME_10] 和 [NAME_1]', vault).restored, '乙 和 甲');
+});
+
+test('skipValues leaves the values a user unticked unmasked, everywhere they appear', () => {
+  const text = '姓名：王小明，手機 0912-345-678。王小明的 Email: ming@example.com';
+  const all = mask(text);
+  assert.ok(!all.masked.includes('王小明'));
+  const r = mask(text, { skipValues: ['王小明'] });
+  assert.ok(r.masked.includes('王小明'));
+  assert.equal(r.masked.match(/王小明/g).length, 2);
+  assert.ok(!r.masked.includes('0912-345-678'));
+  assert.ok(!r.entities.some((e) => e.value === '王小明'));
 });

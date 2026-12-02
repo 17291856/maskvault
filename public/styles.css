@@ -159,3 +159,15 @@ td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 .cta-link { font-weight: 600; text-decoration: none; }
 .cta-link:hover { text-decoration: underline; }
 @media (max-width: 480px) { .ghost-link { display: none; } }
+
+.row.tight { margin-top: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 4px 3px 10px; font-size: 13px; font-weight: 500;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--mark); color: var(--mark-ink);
+}
+.chip-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); }
+.chip-tag { flex: none; font-size: 11px; border-radius: 999px; padding: 1px 8px; background: var(--surface); color: var(--muted); }
+.chip.kept { background: transparent; color: var(--muted); text-decoration: line-through; }
+.chip.kept .chip-tag { text-decoration: none; }
+#chipHint { margin: 6px 0 0; }

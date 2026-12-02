@@ -10,16 +10,62 @@
   const LOOSE = new RegExp(`[\\[【]\\s*(${TYPES})[ _-]?(\\d+)\\s*[\\]】]|(?<![A-Za-z0-9_])(${TYPES})_(\\d+)(?![A-Za-z0-9_])`, 'g');
   const HAS_TOKEN = new RegExp(LOOSE.source);
 
-  let engine;
-  const load = async () => (engine ??= await import(chrome.runtime.getURL('mask.js')));
-  const call = (type, extra = {}) =>
-    chrome.runtime.sendMessage({ type, ...extra }).then((r) => {
-      if (!r?.ok) throw new Error(r?.error || 'MaskVault error');
-      return r.data;
-    });
+  let dead = false;
+  let loopId = null;
+  let scanTimer = null;
+  let observer = null;
+  const contextAlive = () => {
+    try {
+      return !dead && Boolean(chrome.runtime?.id);
+    } catch {
+      return false;
+    }
+  };
+  function onInvalidated() {
+    if (dead) return;
+    dead = true;
+    clearInterval(loopId);
+    clearTimeout(scanTimer);
+    observer?.disconnect();
+  }
 
-  let state = { did: null, autoRestore: true };
-  const refreshState = () => call('state').then((s) => (state = s)).catch(() => {});
+  let engine;
+  const load = async () => {
+    if (!contextAlive()) {
+      onInvalidated();
+      throw new Error('MaskVault was updated. Refresh this tab to reconnect.');
+    }
+    try {
+      return (engine ??= await import(chrome.runtime.getURL('mask.js')));
+    } catch (e) {
+      if (/invalidated/i.test(String(e?.message ?? e))) onInvalidated();
+      throw new Error('MaskVault was updated. Refresh this tab to reconnect.');
+    }
+  };
+  async function call(type, extra = {}) {
+    if (!contextAlive()) {
+      onInvalidated();
+      throw new Error('MaskVault was updated. Refresh this tab to reconnect.');
+    }
+    let r;
+    try {
+      r = await chrome.runtime.sendMessage({ type, ...extra });
+    } catch (e) {
+      if (/invalidated/i.test(String(e?.message ?? e)) || !contextAlive()) {
+        onInvalidated();
+        throw new Error('MaskVault was updated. Refresh this tab to reconnect.');
+      }
+      throw e;
+    }
+    if (!r?.ok) throw new Error(r?.error || 'MaskVault error');
+    return r.data;
+  }
+
+  let state = { did: null, authKind: null, autoRestore: true, reviewBeforeMask: true };
+  const refreshState = () => {
+    if (!contextAlive()) return Promise.resolve();
+    return call('state').then((s) => (state = s)).catch(() => {});
+  };
 
   // ---------- UI ----------
   const root = document.createElement('div');
@@ -183,6 +229,7 @@
   let lastText = null;
   let customCache = { at: 0, terms: [] };
   async function updateCount() {
+    if (!contextAlive()) return;
     const el = composer();
     const text = el ? readText(el) : '';
     if (text === lastText) return;
@@ -203,7 +250,11 @@
   }
   load().catch(() => {});
 
-  setInterval(() => {
+  loopId = setInterval(() => {
+    if (!contextAlive()) {
+      onInvalidated();
+      return;
+    }
     place();
     placePills();
     updateCount().catch(() => {});
@@ -223,7 +274,88 @@
     document.execCommand('insertText', false, text);
   }
 
-  async function maskNow() {
+  // ---------- review panel: untick anything that should stay as is ----------
+  const panel = document.createElement('div');
+  panel.className = 'mv-review';
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Choose what to mask');
+  root.append(panel);
+  const TYPE_LABEL = { NAME: 'Name', ID: 'ID number', PHONE: 'Phone', EMAIL: 'Email', CARD: 'Card', ADDRESS: 'Address', DOB: 'Birth date', PASSPORT: 'Passport', NHI: 'NHI card', ACCOUNT: 'Account', CUSTOM: 'Custom term' };
+  const closePanel = () => {
+    panel.classList.remove('show');
+    panel.replaceChildren();
+  };
+
+  function openPanel(items, onConfirm) {
+    const el = composer();
+    const r = el?.getBoundingClientRect();
+    panel.replaceChildren();
+    const head = document.createElement('div');
+    head.className = 'mv-review-head';
+    head.textContent = `Found ${items.length} personal detail${items.length === 1 ? '' : 's'}. Untick anything to keep as is.`;
+    const list = document.createElement('div');
+    list.className = 'mv-review-list';
+    const boxes = items.map((it) => {
+      const row = document.createElement('label');
+      row.className = 'mv-review-row';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = true;
+      const val = document.createElement('span');
+      val.className = 'mv-review-val';
+      val.textContent = it.value.length > 60 ? `${it.value.slice(0, 57)}…` : it.value;
+      val.title = it.value;
+      const tag = document.createElement('span');
+      tag.className = 'mv-review-tag';
+      tag.textContent = TYPE_LABEL[it.type] ?? it.type;
+      row.append(cb, val, tag);
+      list.append(row);
+      return { cb, it };
+    });
+    const hint = document.createElement('div');
+    hint.className = 'mv-review-hint';
+    hint.textContent = 'Missed something? Select it, right-click → "MaskVault: always mask".';
+    const actions = document.createElement('div');
+    actions.className = 'mv-review-actions';
+    const ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'mv-review-ok';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'mv-review-cancel';
+    cancel.textContent = 'Cancel';
+    const refresh = () => {
+      const n = boxes.filter((b) => b.cb.checked).length;
+      ok.textContent = n ? `Mask ${n}` : 'Mask none';
+      ok.disabled = n === 0;
+    };
+    boxes.forEach((b) => b.cb.addEventListener('change', refresh));
+    refresh();
+    for (const b of [ok, cancel]) b.addEventListener('mousedown', (e) => e.preventDefault());
+    ok.addEventListener('click', () => {
+      const skip = boxes.filter((b) => !b.cb.checked).map((b) => b.it.value);
+      closePanel();
+      onConfirm(skip);
+    });
+    cancel.addEventListener('click', closePanel);
+    actions.append(cancel, ok);
+    panel.append(head, list, hint, actions);
+    panel.classList.add('show');
+    if (r) {
+      panel.style.left = `${Math.max(8, Math.min(window.innerWidth - 380, r.right - 372))}px`;
+      // Above the chat box when there is room (it usually sits at the bottom), else below it.
+      const h = panel.offsetHeight;
+      if (r.top - 46 - h >= 8) {
+        panel.style.top = `${r.top - 46 - h}px`;
+      } else {
+        panel.style.top = `${Math.min(window.innerHeight - h - 8, r.bottom + 8)}px`;
+      }
+      panel.style.bottom = 'auto';
+    }
+    ok.focus();
+  }
+
+  async function maskNow({ review } = {}) {
     const el = composer();
     if (!el) return say('Click into the chat box first.', 'err');
     const text = readText(el);
@@ -232,15 +364,33 @@
       const { mask } = await load();
       const ctx = await call('maskContext');
       const customTerms = ctx.customTerms.split(/[,，、\n]/).map((s) => s.trim()).filter((s) => s.length >= 2);
-      const r = mask(text, { vault: ctx.vault, startAfter: ctx.startAfter, customTerms });
-      const found = new Set(r.entities.map((e) => e.token)).size;
-      if (!found) {
+      const opts = { vault: ctx.vault, startAfter: ctx.startAfter, customTerms };
+      const preview = mask(text, opts);
+      if (!preview.entities.length) {
         return say(
           HAS_TOKEN.test(text)
             ? 'Already masked. Send it, or add more text.'
-            : 'No personal data found. Add extra terms in the MaskVault popup if needed.',
+            : 'No personal data found. Select anything sensitive and right-click → "MaskVault: always mask".',
         );
       }
+      const wantReview = review ?? state.reviewBeforeMask !== false;
+      if (wantReview) {
+        const seen = new Map();
+        for (const e of preview.entities) if (!seen.has(e.value)) seen.set(e.value, e);
+        return openPanel([...seen.values()], (skip) => applyMask(el, text, { ...opts, skipValues: skip }));
+      }
+      return applyMask(el, text, opts);
+    } catch (e) {
+      say(`MaskVault: ${e.message}`, 'err');
+    }
+  }
+
+  async function applyMask(el, text, opts) {
+    try {
+      const { mask } = await load();
+      const r = mask(text, opts);
+      const found = new Set(r.entities.map((e) => e.token)).size;
+      if (!found) return say('Nothing masked. The message is unchanged.');
       writeText(el, r.masked);
       const firstToken = r.entities[0].token;
       if (!readText(el).includes(firstToken)) {
@@ -251,13 +401,19 @@
       const res = await call('commit', { tokens: newPairs });
       vaultCache = null;
       lastText = null;
+      if (res.signedIn) {
+        state.did = res.did ?? state.did;
+        state.authKind = res.authKind ?? state.authKind;
+      }
       say(
         res.signedIn
-          ? `Masked ${found} detail${found === 1 ? '' : 's'} · sealed in your T3 vault`
+          ? res.authKind === 'guest'
+            ? `Masked ${found} detail${found === 1 ? '' : 's'} · sealed in this browser's guest T3 vault`
+            : `Masked ${found} detail${found === 1 ? '' : 's'} · sealed in your T3 vault`
           : res.signedOut
             ? `Masked ${found} detail${found === 1 ? '' : 's'} · you were signed out of your T3 vault, so the map stays in this browser. Click the MaskVault icon to sign in again.`
-            : `Masked ${found} detail${found === 1 ? '' : 's'} · map kept in this browser only (sign in to seal it in T3)`,
-        res.signedOut ? 'err' : 'ok',
+            : `Masked ${found} detail${found === 1 ? '' : 's'} · map kept in this browser only${res.error ? ` (${res.error})` : ''}`,
+        res.signedIn ? 'ok' : 'err',
       );
     } catch (e) {
       say(`MaskVault: ${e.message}`, 'err');
@@ -265,9 +421,22 @@
   }
 
   btn.addEventListener('mousedown', (e) => e.preventDefault()); // keep the chat box selection
-  btn.addEventListener('click', maskNow);
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg?.type === 'mask-now') maskNow();
+  btn.addEventListener('click', () => maskNow());
+  if (contextAlive()) {
+    chrome.runtime.onMessage.addListener((msg) => {
+      // Alt+M is the quick path: mask everything detected without the review list.
+      if (msg?.type === 'mask-now') maskNow({ review: false });
+      if (msg?.type === 'toast') {
+        say(msg.text, msg.kind || 'ok');
+        if (msg.refresh) {
+          lastText = null;
+          customCache.at = 0;
+        }
+      }
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && panel.classList.contains('show')) closePanel();
   });
 
   // ---------- restoring on screen ----------
@@ -277,7 +446,7 @@
   const canon = (m) => `[${m[1] ?? m[3]}_${m[2] ?? m[4]}]`;
 
   async function scan() {
-    if (!state.autoRestore) return;
+    if (!contextAlive() || !state.autoRestore) return;
     if (!vaultCache || Date.now() - vaultAt > 10_000) {
       vaultCache = await call('localVault').catch(() => ({ tokens: {} }));
       vaultAt = Date.now();
@@ -355,13 +524,18 @@
     }
   }
 
-  let scanTimer;
   const schedule = () => {
+    if (!contextAlive()) return;
     clearTimeout(scanTimer);
-    scanTimer = setTimeout(() => scan().catch(() => {}), 350);
+    scanTimer = setTimeout(() => {
+      if (contextAlive()) scan().catch(() => {});
+    }, 350);
   };
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true });
+  observer = new MutationObserver(schedule);
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 
   refreshState().then(schedule);
-  window.addEventListener('focus', () => refreshState().then(schedule));
+  window.addEventListener('focus', () => {
+    if (contextAlive()) refreshState().then(schedule);
+  });
 })();

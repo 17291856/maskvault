@@ -18,7 +18,7 @@ Built for the [Terminal 3 Build+Scale Agent Micro Grant](https://dorahacks.io/ha
     "王小明" -> [NAME_1]
  3. Copy masked text -> any AI
                                                                   
- 4. Sign in with email ───────►  email OTP via T3N  ────────────► user gets their own DID
+ 4. First real mask   ───────►  guest Eth key auth ────────────► browser gets a guest DID (optional email OTP for cross-device)
  5. Seal the map     ───────►  MaskVault agent relays ────────► z:<tenant>:maskvault (TEE)
                                  for the user's DID                 seal -> private KV map
  6. Paste AI reply   ───────►  MaskVault agent  ───────────────► restore runs in the enclave,
@@ -28,8 +28,8 @@ Built for the [Terminal 3 Build+Scale Agent Micro Grant](https://dorahacks.io/ha
 - **Masking happens in the browser.** The original text is never sent to an AI. `src/mask.js` detects Taiwanese national IDs and resident certificates (checksum-validated), mobile and landline numbers, Taiwanese street addresses, emails, payment cards (Luhn-checked), dates of birth, passport, NHI card and bank account numbers, labelled names (`姓名：`, `Name:`), surname + honorific (`陳美麗小姐`), and your own custom terms.
 - **The map lives in a TEE.** The `maskvault` contract (Rust → WASM) stores each user's map in a private T3N KV map that only the contract can read or write. The contract imports no HTTP interface, so a sealed value cannot leave the enclave through it.
 - **Restore runs in the enclave.** The contract replaces tokens inside the TEE and returns only the restored text. It tolerates the ways models mangle tokens: `【NAME_1】`, `[NAME 1]`, `[ NAME-1 ]`, bare `NAME_1`.
-- **Every user has a T3N identity.** Users sign in with T3N email OTP and get a DID. Their sessions are keyed by that DID inside the vault.
-- **Users need no credits.** A new T3N user starts with zero credits, so they cannot pay for contract calls or for delegation. The MaskVault agent (an org agent with its own API key and credit balance) relays calls for the signed-in user's DID. The contract accepts a named `subject` **only** from the MaskVault agent's DID; any other caller naming a subject is refused (see `resolve_subject` in `contract/src/logic.rs`).
+- **Every active browser has a T3N identity.** The first time you actually mask personal data, MaskVault lazily generates one random Ethereum key in your browser and authenticates a guest DID on T3N (zero credits required, same idea as a browser wallet). Anyone who wants to restore on another device can sign in with T3N email OTP anytime to use a cross-device DID.
+- **Users need no credits.** A new T3N user (guest or email) starts with zero credits, so they cannot pay for contract calls or for delegation. The MaskVault agent (an org agent with its own API key and credit balance) relays calls for the user's DID. The contract accepts a named `subject` **only** from the MaskVault agent's DID; any other caller naming a subject is refused (see `resolve_subject` in `contract/src/logic.rs`).
 - **Nothing sensitive is logged.** The server never logs request bodies. The public stats page counts DIDs and calls only.
 
 ### Contract functions
@@ -43,7 +43,8 @@ Built for the [Terminal 3 Build+Scale Agent Micro Grant](https://dorahacks.io/ha
 
 ### Trust model and limits
 
-- The MaskVault server sees the map in transit when you seal it, and sees restored replies. It keeps neither: sessions live in memory, and nothing is written to disk except pseudonymous usage counts.
+- The MaskVault server sees the map in transit when you seal it, and sees restored replies. It keeps neither: sessions use stateless HMAC-signed tokens (so server restarts never sign users out), and nothing is written to disk except pseudonymous fallback counts.
+- **Guest DID disclosure:** When a user has not signed in with email, MaskVault lazily creates one guest DID per browser (via a browser-local random Ethereum key) **only on the first real mask** — never for idle page loads or empty clicks. Every DID and call counted on `/stats` and in T3N's activity log corresponds to real usage.
 - Because the agent relays for users, users trust the MaskVault server to pass their own DID. The contract still guarantees that only the MaskVault agent can act for a named subject. If T3N adds a zero-credit delegation path for end users, `seal`/`restore` already work on delegated calls (the subject is then the grantor, enforced by the host).
 - Detection is pattern-based. Review the masked text before you paste it; add anything it missed as a custom term.
 
@@ -51,8 +52,8 @@ Built for the [Terminal 3 Build+Scale Agent Micro Grant](https://dorahacks.io/ha
 
 The extension removes the copy-paste loop. A **Mask** button sits by the chat box on chatgpt.com, claude.ai and gemini.google.com (or press **Alt+M**): it swaps personal data in your draft for tokens before you send. Tokens in the AI's reply are restored on your screen only (dotted underline), so the AI never sees the real values.
 
-- Signed out: the map lives in the browser's memory (`chrome.storage.session`) and is gone when the browser closes.
-- Signed in (email OTP in the popup): each new pair is sealed into your T3 vault. Reopen an old chat after a restart and the unknown tokens are restored inside the TEE in one batched call, so nothing personal has to stay on the laptop.
+- Ready immediately (guest DID): on your first **Mask**, the extension automatically creates one guest DID for this browser and seals new pairs into your T3 TEE vault, so reopening chats after a browser restart restores tokens from the TEE without keeping PII on disk.
+- Email OTP sign-in (optional in popup): switches to an email-backed DID so you can restore across devices.
 
 ```bash
 node scripts/build-extension.mjs   # copies src/mask.js into extension/, draws icons

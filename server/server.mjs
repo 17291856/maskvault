@@ -2,11 +2,18 @@
 // Zero framework dependencies (node:http). Request bodies are never logged.
 //   node server/server.mjs            (PORT defaults to 5188)
 import http from 'node:http';
-import { randomBytes, createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { connectUserByEmail, loadConfig, invokeAsAgent, agentKey, ROOT, NETWORK } from './t3.mjs';
+import { connectUserByEmail, connectUserByEthKey, loadConfig, invokeAsAgent, agentKey, ROOT, NETWORK } from './t3.mjs';
 import { t3Stats } from './stats-t3.mjs';
+import {
+  SESSION_TTL_MS,
+  deriveSessionSecret,
+  signSessionToken,
+  verifySessionToken,
+  normalizeEthPrivateKey,
+} from './session.mjs';
 
 const PORT = Number(process.env.PORT || 5188);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -14,7 +21,6 @@ const PUBLIC_DIR = path.join(ROOT, 'public');
 const STATS_PATH = path.join(ROOT, 'data', 'stats.json');
 const MAX_BODY = 400_000;
 const LOGIN_TTL_MS = 10 * 60_000;
-const SESSION_TTL_MS = 30 * 24 * 60 * 60_000;
 
 const cfg = await loadConfig();
 if (!cfg?.contractName || !cfg?.agentDid) {
@@ -25,26 +31,14 @@ if (!cfg?.contractName || !cfg?.agentDid) {
 // Sessions are stateless signed tokens, so a restart or a free-plan sleep never signs
 // anyone out. Vault calls only need the user's DID (the agent relays for it).
 // The signing key is SESSION_SECRET, or derived from the agent key when unset.
-const SESSION_KEY = createHash('sha256')
-  .update(`maskvault-session-v1|${process.env.SESSION_SECRET || (await agentKey())}`)
-  .digest();
+const SESSION_KEY = deriveSessionSecret(process.env.SESSION_SECRET || (await agentKey()));
 
-function issueToken(did) {
-  const hex = String(did).replace(/^did:t3n:/, '');
-  const exp = Math.floor((Date.now() + SESSION_TTL_MS) / 1000);
-  const body = `mv1.${hex}.${exp}`;
-  const sig = createHmac('sha256', SESSION_KEY).update(body).digest('base64url');
-  return `${body}.${sig}`;
+function issueToken(did, kind = 'email') {
+  return signSessionToken({ did, kind, exp: Date.now() + SESSION_TTL_MS }, SESSION_KEY);
 }
 
-function verifyToken(token) {
-  const m = String(token ?? '').match(/^mv1\.([0-9a-f]{40})\.(\d{9,11})\.([A-Za-z0-9_-]{43})$/);
-  if (!m) return null;
-  const expected = createHmac('sha256', SESSION_KEY).update(`mv1.${m[1]}.${m[2]}`).digest();
-  const given = Buffer.from(m[3], 'base64url');
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
-  if (Number(m[2]) * 1000 < Date.now()) return null;
-  return { did: `did:t3n:${m[1]}` };
+function sessionCookie(token) {
+  return `mv_sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}${process.env.SECURE_COOKIE ? '; Secure' : ''}`;
 }
 
 // ---------- usage stats (pseudonymous: DIDs only, never emails or content) ----------
@@ -92,6 +86,7 @@ function publicStats() {
 // ---------- sign-in state ----------
 const pendingLogins = new Map(); // loginId -> { otp: deferred, done: Promise, created }
 const loginAttempts = new Map(); // ip -> [timestamps]
+const guestAttempts = new Map(); // ip -> [timestamps]
 
 function deferred() {
   let resolve, reject;
@@ -107,12 +102,12 @@ setInterval(() => {
   }
 }, 60_000).unref();
 
-function rateLimited(ip) {
+function rateLimited(map, ip, limit = 8) {
   const now = Date.now();
-  const list = (loginAttempts.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
+  const list = (map.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
   list.push(now);
-  loginAttempts.set(ip, list);
-  return list.length > 8;
+  map.set(ip, list);
+  return list.length > limit;
 }
 
 // ---------- http helpers ----------
@@ -153,7 +148,7 @@ function cookies(req) {
 function currentSession(req) {
   // Browser extension clients send `Authorization: Bearer <token>`; the web UI uses the cookie.
   const bearer = String(req.headers.authorization ?? '').match(/^Bearer\s+(\S+)$/)?.[1];
-  return verifyToken(bearer ?? cookies(req).mv_sid);
+  return verifySessionToken(bearer ?? cookies(req).mv_sid, SESSION_KEY);
 }
 
 // T3N errors can quote request data; only pass a short, generic message on.
@@ -188,11 +183,27 @@ async function api(req, res, url) {
 
   if (url.pathname === '/api/me' && req.method === 'GET') {
     const s = currentSession(req);
-    return s ? send(res, 200, { did: s.did, network: NETWORK, agent: cfg.agentDid }) : send(res, 401, { error: 'signed_out' });
+    return s ? send(res, 200, { did: s.did, kind: s.kind, network: NETWORK, agent: cfg.agentDid }) : send(res, 401, { error: 'signed_out' });
+  }
+
+  if (url.pathname === '/api/login/guest' && req.method === 'POST') {
+    if (rateLimited(guestAttempts, ip, 10)) return send(res, 429, { error: 'rate_limited', message: 'Too many attempts. Wait a few minutes.' });
+    const { privateKey, client } = await readJson(req);
+    const key = normalizeEthPrivateKey(privateKey);
+    if (!key) return send(res, 400, { error: 'bad_key', message: 'Invalid browser key.' });
+    try {
+      const { did } = await connectUserByEthKey(key);
+      const token = issueToken(did, 'guest');
+      track(did);
+      if (client === 'extension') return send(res, 200, { did, kind: 'guest', token });
+      return send(res, 200, { did, kind: 'guest' }, { 'Set-Cookie': sessionCookie(token) });
+    } catch {
+      return send(res, 502, { error: 'guest_login_failed', message: 'Could not create browser vault. Try again.' });
+    }
   }
 
   if (url.pathname === '/api/login/start' && req.method === 'POST') {
-    if (rateLimited(ip)) return send(res, 429, { error: 'rate_limited', message: 'Too many attempts. Wait a few minutes.' });
+    if (rateLimited(loginAttempts, ip, 8)) return send(res, 429, { error: 'rate_limited', message: 'Too many attempts. Wait a few minutes.' });
     const { email, locale } = await readJson(req);
     if (typeof email !== 'string' || !/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email)) {
       return send(res, 400, { error: 'bad_email', message: 'Enter a valid email address.' });
@@ -225,13 +236,11 @@ async function api(req, res, url) {
     try {
       const { did } = await p.done;
       pendingLogins.delete(loginId);
-      const token = issueToken(did);
+      const token = issueToken(did, 'email');
       track(did);
       // The extension keeps the token as a bearer token instead of a cookie.
-      if (client === 'extension') return send(res, 200, { did, token });
-      return send(res, 200, { did }, {
-        'Set-Cookie': `mv_sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_MS / 1000}${process.env.SECURE_COOKIE ? '; Secure' : ''}`,
-      });
+      if (client === 'extension') return send(res, 200, { did, kind: 'email', token });
+      return send(res, 200, { did, kind: 'email' }, { 'Set-Cookie': sessionCookie(token) });
     } catch {
       pendingLogins.delete(loginId);
       return send(res, 401, { error: 'bad_code', message: 'That code did not work. Request a new one.' });

@@ -44,7 +44,7 @@
       <li><b>Open the extensions page</b><p>Type <code>chrome://extensions</code> in the address bar (Edge: <code>edge://extensions</code>) and press Enter.</p></li>
       <li><b>Turn on Developer mode</b><p>The switch is in the top-right corner (in Edge, on the left).</p></li>
       <li><b>Load unpacked</b><p>Click <i>Load unpacked</i> and choose the folder from step 1, the one that contains <code>manifest.json</code>.</p></li>
-      <li><b>Pin it and sign in (optional)</b><p>Click the puzzle icon, pin MaskVault, open it and sign in with your email. Signing in seals your map in a Terminal 3 TEE vault so nothing personal stays in the browser. Without signing in, the map lives in memory until you close the browser.</p></li>
+      <li><b>Pin it and sign in (optional)</b><p>Click the puzzle icon and pin MaskVault. It works immediately: on your first <b>Mask</b>, MaskVault automatically creates a guest Terminal 3 DID for this browser and seals your mapping in the TEE vault. Open the popup to sign in with email anytime if you want to restore across devices.</p></li>
       <li><b>Use it</b><p>On ChatGPT, Claude or Gemini, write your message. The button turns orange and shows how many personal details it found, for example <b>Mask (3)</b>. Click it (or press <kbd>Alt</kbd>+<kbd>M</kbd>) and send. Tokens in the reply turn back into real values on your screen. Editable cards such as email drafts stay masked; click <b>Copy restored</b> to copy the real version.</p></li>
     </ol>
     <ol class="steps" data-lang="zh">
@@ -52,7 +52,7 @@
       <li><b>打開擴充功能頁</b><p>在網址列輸入 <code>chrome://extensions</code>（Edge 是 <code>edge://extensions</code>），按 Enter。</p></li>
       <li><b>打開「開發人員模式」</b><p>開關在右上角（Edge 在左側）。</p></li>
       <li><b>載入未封裝項目</b><p>按「載入未封裝項目」，選第 1 步解壓縮出來、裡面有 <code>manifest.json</code> 的那個資料夾。</p></li>
-      <li><b>釘選並登入（可略過）</b><p>按右上角的拼圖圖示，把 MaskVault 釘選出來，打開後用 Email 驗證碼登入。登入後，對照表會封存在 Terminal 3 的 TEE 保險庫，瀏覽器裡不留個資；不登入的話，對照表只存在記憶體，關掉瀏覽器就消失。</p></li>
+      <li><b>釘選並使用（免登入即可開始，Email 選填）</b><p>按右上角的拼圖圖示把 MaskVault 釘選出來。裝好就能直接用：第一次按 <b>Mask</b> 時，會自動為這台瀏覽器建立訪客 Terminal 3 DID 並把對照表封存在 TEE 保險庫；想跨電腦還原時，再點開圖示用 Email 登入即可。</p></li>
       <li><b>開始使用</b><p>在 ChatGPT、Claude 或 Gemini 輸入訊息，按鈕會變成橘色並顯示找到幾處個資，例如 <b>Mask (3)</b>。按下去（或按 <kbd>Alt</kbd>+<kbd>M</kbd>）再送出，回答裡的代號會在你的畫面上變回真實資料。郵件草稿這類可以編輯的卡片會維持代號，按 <b>Copy restored</b> 就能複製還原後的版本。</p></li>
     </ol>
 
@@ -61,6 +61,7 @@
       <ol>
         <li>The extension only runs on chatgpt.com, claude.ai and gemini.google.com, and only talks to the MaskVault server.</li>
         <li>Masking happens in your browser. The AI only ever receives tokens like <code>[NAME_1]</code>.</li>
+        <li>Guest DID disclosure: if you don't sign in with email, your first real Mask creates one guest Terminal 3 DID for this browser (using a browser-local key). Nothing is created unless you actually mask text.</li>
         <li>Chrome may show a "developer mode extensions" notice at startup. That is normal for extensions installed this way.</li>
         <li>The source code is public: <a href="https://github.com/17291856/maskvault">github.com/17291856/maskvault</a>.</li>
       </ol>
@@ -70,6 +71,7 @@
       <ol>
         <li>擴充功能只在 chatgpt.com、claude.ai、gemini.google.com 上運作，也只會連到 MaskVault 伺服器。</li>
         <li>遮罩在你的瀏覽器裡完成，AI 只會收到像 <code>[NAME_1]</code> 這樣的代號。</li>
+        <li>訪客 DID 透明說明：若未用 Email 登入，第一次實際按 Mask 時會為這台瀏覽器建立一個訪客 T3 DID（使用本機產生的金鑰）；沒有遮罩過不會建立任何 DID。</li>
         <li>用這種方式安裝的話，Chrome 開啟時可能會提醒「開發人員模式擴充功能」，這是正常的。</li>
         <li>原始碼公開在 <a href="https://github.com/17291856/maskvault">github.com/17291856/maskvault</a>。</li>
       </ol>

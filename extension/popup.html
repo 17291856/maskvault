@@ -19,6 +19,7 @@
     .status { font-size:12px; color:var(--muted); min-height:16px; }
     .status.err { color:var(--danger); }
     .did { font:12px ui-monospace, Consolas, monospace; word-break:break-all; }
+    .badge { display:inline-block; font-size:11px; font-weight:600; color:var(--accent); margin-bottom:4px; }
     .check { display:flex; gap:8px; align-items:center; font-size:13px; color:var(--ink); }
     details summary { cursor:pointer; color:var(--muted); font-size:12px; }
     [hidden] { display:none !important; }
@@ -29,8 +30,14 @@
     <h1><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="6" fill="currentColor" opacity=".18"/><rect x="7" y="13" width="7" height="6" rx="2" fill="currentColor"/><rect x="17" y="13" width="8" height="6" rx="2" fill="currentColor" opacity=".55"/></svg>MaskVault</h1>
     <p>On ChatGPT, Claude or Gemini, click <b>Mask</b> by the chat box (or press <b>Alt+M</b>) before you send. Replies are restored on your screen only.</p>
 
-    <section id="signedOut">
-      <p>Sign in to seal your map in a Terminal 3 TEE vault, so nothing personal stays in this browser and old chats can be restored later.</p>
+    <section id="guestInfo" hidden>
+      <span class="badge">Active · Browser guest T3 vault</span>
+      <div class="did" id="guestDid"></div>
+      <p style="margin-top:6px">Each browser automatically gets its own guest Terminal 3 DID on first Mask. Sign in with email below anytime to sync and restore across devices.</p>
+    </section>
+
+    <section id="emailAuthSection">
+      <p id="emailPrompt">Works right away — your first Mask automatically creates a guest T3 vault for this browser. Sign in with email anytime to restore across devices.</p>
       <div id="emailStep" class="row" style="margin-top:8px">
         <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
         <button id="send" type="button">Code</button>
@@ -46,12 +53,13 @@
     </section>
 
     <section id="signedIn" hidden>
-      <p>Signed in to your T3 vault as</p>
+      <span class="badge">Signed in · Cross-device email T3 vault</span>
       <div class="did" id="did"></div>
       <div class="row" style="margin-top:8px"><button class="ghost" id="logout" type="button">Sign out</button></div>
     </section>
 
     <label class="check"><input type="checkbox" id="autoRestore"> Restore tokens in AI replies automatically</label>
+    <label class="check"><input type="checkbox" id="reviewBeforeMask"> Let me choose what to mask (Alt+M always masks all)</label>
     <label>Extra terms to mask (comma-separated)
       <input id="customTerms" type="text" placeholder="Acme Corp, Project Bluefin">
     </label>

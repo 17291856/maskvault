@@ -10,15 +10,25 @@ const status = (msg, err = false) => {
 };
 
 function render(s) {
-  const waiting = !s.did && Boolean(s.pendingEmail);
+  const isEmail = s.did && s.authKind === 'email';
+  const isGuest = s.did && s.authKind === 'guest';
+  const waiting = !isEmail && Boolean(s.pendingEmail);
+
+  $('guestInfo').hidden = !isGuest;
+  $('guestDid').textContent = isGuest ? s.did : '';
+
+  $('emailAuthSection').hidden = Boolean(isEmail);
+  $('emailPrompt').hidden = Boolean(isGuest) || waiting;
   $('emailStep').hidden = waiting;
   $('codeStep').hidden = !waiting;
   $('pendingEmail').textContent = s.pendingEmail || '';
   if (waiting) setTimeout(() => $('code').focus(), 50);
-  $('signedOut').hidden = Boolean(s.did);
-  $('signedIn').hidden = !s.did;
-  $('did').textContent = s.did || '';
+
+  $('signedIn').hidden = !isEmail;
+  $('did').textContent = isEmail ? s.did : '';
+
   $('autoRestore').checked = s.autoRestore;
+  $('reviewBeforeMask').checked = s.reviewBeforeMask !== false;
   $('customTerms').value = s.customTerms;
   $('server').value = s.server;
   if (s.signedOut) status('Your T3 vault session ended. Sign in again to keep sealing your maps.', true);
@@ -64,6 +74,7 @@ $('logout').addEventListener('click', async () => {
 });
 
 $('autoRestore').addEventListener('change', () => call('setSettings', { autoRestore: $('autoRestore').checked }));
+$('reviewBeforeMask').addEventListener('change', () => call('setSettings', { reviewBeforeMask: $('reviewBeforeMask').checked }));
 $('customTerms').addEventListener('change', () => call('setSettings', { customTerms: $('customTerms').value }));
 $('server').addEventListener('change', async () => {
   render(await call('setSettings', { server: $('server').value }));
