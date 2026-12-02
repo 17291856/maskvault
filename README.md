@@ -4,6 +4,8 @@
 
 People paste leases, medical notes, CVs and customer emails into ChatGPT, Claude and Gemini every day, and with them names, national ID numbers, phone numbers and home addresses. MaskVault swaps those details for tokens like `[NAME_1]` in your browser, so the AI only ever sees placeholders. When the answer comes back, one click puts the real values back, and that restore runs inside a Terminal 3 (T3N) trusted execution environment.
 
+**Live:** <https://maskvault.onrender.com> (T3N testnet) · **Usage stats:** <https://maskvault.onrender.com/stats>
+
 Built for the [Terminal 3 Build+Scale Agent Micro Grant](https://dorahacks.io/hackathon/t3-build-scale-grant).
 
 ## How it works
@@ -88,7 +90,7 @@ On Windows machines where application control blocks Rust build scripts, `contra
 
 ## Deploy
 
-`render.yaml` deploys the server to Render. Set `MASKVAULT_AGENT_KEY` in the Render dashboard. The developer key is not needed at runtime.
+`render.yaml` deploys the server to Render (free plan). Set `MASKVAULT_AGENT_KEY` in the Render dashboard. The developer key is not needed at runtime. The free plan sleeps after 15 idle minutes, so the first request can take up to a minute and sign-ins reset when it sleeps.
 
 ## Project layout
 

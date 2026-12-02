@@ -2,7 +2,7 @@
 // vault, and talks to the MaskVault server (which relays to the T3N TEE vault).
 // The local vault lives in chrome.storage.session: memory only, gone when the browser closes.
 
-const DEFAULT_SERVER = 'http://localhost:5188';
+const DEFAULT_SERVER = 'https://maskvault.onrender.com';
 const SESSION_ID = 'browser-extension';
 
 const local = chrome.storage.local;
