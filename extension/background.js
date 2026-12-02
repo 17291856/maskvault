@@ -211,6 +211,13 @@ const handlers = {
     await mem.set({ vault });
     return { values };
   },
+  // Delete every map this browser's DID sealed in the TEE, and the in-memory copy.
+  async forgetAll() {
+    const { did } = await settings();
+    if (did) await api('/api/vault/forget', {});
+    await mem.remove(['vault', 'sealed', 'counters']);
+    return { ok: true, remote: Boolean(did) };
+  },
   async localVault() {
     return (await getVault()).vault;
   },

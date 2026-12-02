@@ -63,12 +63,16 @@
     <label>Extra terms to mask (comma-separated)
       <input id="customTerms" type="text" placeholder="Acme Corp, Project Bluefin">
     </label>
-    <details>
+    <details id="serverBox">
       <summary>Server</summary>
       <label style="margin-top:6px">MaskVault server URL
         <input id="server" type="text">
       </label>
     </details>
+    <div class="row">
+      <button class="ghost" id="forget" type="button">Delete my vault data</button>
+      <a id="privacy" href="https://maskvault.onrender.com/privacy" target="_blank" rel="noopener" style="margin-left:auto;font-size:12px;color:var(--muted)">Privacy</a>
+    </div>
     <div class="status" id="status"></div>
   </main>
   <script src="popup.js"></script>

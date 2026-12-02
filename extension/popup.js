@@ -81,4 +81,32 @@ $('server').addEventListener('change', async () => {
   status('Server saved');
 });
 
+let forgetArmed = null;
+$('forget').addEventListener('click', async () => {
+  if (!forgetArmed) {
+    $('forget').textContent = 'Click again to delete';
+    status('This deletes every mapping sealed from this browser. Tokens in old chats will no longer restore.', true);
+    forgetArmed = setTimeout(() => {
+      forgetArmed = null;
+      $('forget').textContent = 'Delete my vault data';
+      status('');
+    }, 5000);
+    return;
+  }
+  clearTimeout(forgetArmed);
+  forgetArmed = null;
+  $('forget').textContent = 'Delete my vault data';
+  status('Deleting…');
+  try {
+    const r = await call('forgetAll');
+    status(r.remote ? 'Deleted from your T3 vault and this browser.' : 'Deleted from this browser.');
+  } catch (e) {
+    status(e.message, true);
+  }
+});
+
+// Store builds only reach the public server, so hide the developer server setting there.
+const devBuild = (chrome.runtime.getManifest().host_permissions ?? []).some((p) => /localhost|127\.0\.0\.1/.test(p));
+$('serverBox').hidden = !devBuild;
+
 call('state').then(render).catch((e) => status(e.message, true));

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MaskVault",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Mask personal data in ChatGPT, Claude and Gemini before you send. AI replies are restored on your screen; the map is sealed in a Terminal 3 TEE vault.",
   "permissions": [
     "storage",
@@ -10,7 +10,7 @@
   "host_permissions": [
     "http://localhost:5188/*",
     "http://127.0.0.1:5188/*",
-    "https://*.onrender.com/*"
+    "https://maskvault.onrender.com/*"
   ],
   "background": {
     "service_worker": "background.js",

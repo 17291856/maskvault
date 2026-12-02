@@ -282,6 +282,7 @@ async function serveStatic(req, res, url) {
   if (rel === '/') rel = '/index.html';
   if (rel === '/stats') rel = '/stats.html';
   if (rel === '/install') rel = '/install.html';
+  if (rel === '/privacy') rel = '/privacy.html';
   // The masking engine is shared with the tests; serve it from src/.
   const file = rel === '/mask.js' ? path.join(ROOT, 'src', 'mask.js') : path.join(PUBLIC_DIR, rel);
   if (!file.startsWith(PUBLIC_DIR) && rel !== '/mask.js') return send(res, 403, 'forbidden', { 'Content-Type': 'text/plain' });

@@ -60,6 +60,8 @@ node scripts/build-extension.mjs   # copies src/mask.js into extension/, draws i
 # chrome://extensions → Developer mode → Load unpacked → select extension/
 ```
 
+To publish in Microsoft Edge Add-ons, run `node scripts/package-store.mjs`. It writes `release/maskvault-store.zip` (only `maskvault.onrender.com` in `host_permissions`, no localhost) and a store logo. The listing text, permission notes and reviewer steps are in [docs/edge-store-listing.md](docs/edge-store-listing.md). Privacy policy: <https://maskvault.onrender.com/privacy>.
+
 ## Run it locally
 
 Requirements: Node.js 22+, a T3N developer key from <https://www.terminal3.io/claim-page>. Building the contract also needs Rust with the `wasm32-wasip2` target.

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-ui="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MaskVault Privacy Policy</title>
+  <meta name="description" content="What the MaskVault website and browser extension collect, where it goes, and how to delete it.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .policy { max-width: 760px; }
+    .policy h2 { margin-top: 28px; }
+    .policy li { margin-bottom: 6px; }
+    .policy code { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+    .policy table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    .policy th, .policy td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    .policy .table-wrap { overflow-x: auto; }
+    .meta { color: var(--muted); }
+    html[data-ui="en"] [data-lang="zh"], html[data-ui="zh"] [data-lang="en"] { display: none !important; }
+    .top #langBtn { margin-left: auto; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="6" fill="currentColor" opacity=".14"/><rect x="7" y="13" width="7" height="6" rx="2" fill="currentColor"/><rect x="17" y="13" width="8" height="6" rx="2" fill="currentColor" opacity=".55"/></svg><span>MaskVault</span></a>
+    <button class="ghost small" id="langBtn" type="button">中文</button>
+  </header>
+  <main>
+    <article class="policy" data-lang="en">
+      <h1>Privacy policy</h1>
+      <p class="meta">Applies to the MaskVault website (maskvault.onrender.com) and the MaskVault browser extension. Last updated 2 December 2026.</p>
+
+      <h2>In short</h2>
+      <ul>
+        <li>MaskVault replaces personal data in your text with tokens such as <code>[NAME_1]</code> <b>inside your browser</b>, so the AI service you use only sees the tokens.</li>
+        <li>To let you restore those tokens later, the token-to-value map is sent through the MaskVault server and stored in a private vault on the Terminal 3 network (T3N), inside a trusted execution environment (TEE).</li>
+        <li>We do not sell data, show ads, use analytics or tracking tools, or log the contents of requests.</li>
+      </ul>
+
+      <h2>What the extension reads on web pages</h2>
+      <p>The extension runs only on <code>chatgpt.com</code>, <code>claude.ai</code> and <code>gemini.google.com</code>. On those pages it reads the text in the chat box (to find personal data when you click <b>Mask</b>, or to show how many items it found) and the text of AI replies (to find tokens and show the real values on your screen). This happens locally. The original text of your message is never sent to MaskVault or to Terminal 3.</p>
+
+      <h2>What leaves your browser</h2>
+      <div class="table-wrap"><table>
+        <tr><th>Data</th><th>When</th><th>Sent to</th></tr>
+        <tr><td>The token-to-value map (for example <code>[NAME_1]</code> → the real name). This is personal data.</td><td>When you mask text</td><td>MaskVault server, which passes it to your T3N vault</td></tr>
+        <tr><td>The list of tokens to restore (tokens only, not the AI reply)</td><td>When a reply contains tokens this browser does not hold</td><td>MaskVault server → T3N; the real values come back to your screen</td></tr>
+        <tr><td>A random key generated in your browser</td><td>On your first Mask, if you have not signed in with email</td><td>MaskVault server, which uses it to sign in to T3N as your browser's guest identity (DID). The server does not store it.</td></tr>
+        <tr><td>Your email address</td><td>Only if you choose to sign in with email</td><td>MaskVault server → T3N, which emails you a one-time code</td></tr>
+      </table></div>
+      <p>The MaskVault server sees this data in transit while it relays it. It does not write it to disk or to logs, and it keeps no copy after the request ends. The server is hosted on Render.</p>
+
+      <h2>What is stored, and where</h2>
+      <ul>
+        <li><b>In your T3N vault:</b> the token-to-value maps you sealed, under your DID, in a private key-value map that only the MaskVault contract can read. It stays there until you delete it.</li>
+        <li><b>In your browser (extension storage):</b> your settings, your custom "always mask" terms, the guest key, your sign-in token and DID. A working copy of the map is kept in memory only and is cleared when the browser closes.</li>
+        <li><b>Usage statistics:</b> Terminal 3 keeps an activity log of contract calls with your pseudonymous DID and whether the call came from the website or the extension. The public <a href="/stats">stats page</a> shows counts only, never the values.</li>
+      </ul>
+
+      <h2>Who receives data</h2>
+      <p>Only Terminal 3, which runs the T3N network that stores your vault and sends sign-in codes, and Render, which hosts the MaskVault server. Nobody else. We do not sell or transfer data for advertising, credit decisions or any purpose unrelated to masking and restoring your text.</p>
+
+      <h2>Delete your data</h2>
+      <ul>
+        <li><b>Extension:</b> open the MaskVault popup and click <b>Delete my vault data</b>. This deletes every map sealed from that browser's DID.</li>
+        <li><b>Website:</b> sign in and click <b>Delete everything</b>.</li>
+        <li>Removing the extension deletes everything it stored in your browser. Maps already sealed in your T3N vault stay there until you delete them as described above, so delete them first if you no longer want them.</li>
+      </ul>
+
+      <h2>Limits</h2>
+      <p>Detection is pattern-based and can miss things. Check the masked text before you send it, and add anything it missed as a custom term. MaskVault currently runs on Terminal 3's test network.</p>
+
+      <h2>Contact</h2>
+      <p>Questions or requests: open an issue at <a href="https://github.com/17291856/maskvault/issues">github.com/17291856/maskvault/issues</a>. The source code is public in the same repository. If this policy changes, we will update this page and its date.</p>
+    </article>
+
+    <article class="policy" data-lang="zh">
+      <h1>隱私權政策</h1>
+      <p class="meta">適用於 MaskVault 網站（maskvault.onrender.com）與 MaskVault 瀏覽器擴充功能。最後更新：2026 年 12 月 2 日。</p>
+
+      <h2>重點</h2>
+      <ul>
+        <li>MaskVault 會<b>在你的瀏覽器裡</b>把文字中的個資換成 <code>[NAME_1]</code> 這類代號，你用的 AI 服務只會看到代號。</li>
+        <li>為了讓你之後能還原代號，「代號 → 原始值」對照表會經過 MaskVault 伺服器，存進 Terminal 3 網路（T3N）上、可信執行環境（TEE）裡的私人保險庫。</li>
+        <li>我們不販售資料、不放廣告、不使用分析或追蹤工具，也不記錄請求內容。</li>
+      </ul>
+
+      <h2>擴充功能在網頁上讀取什麼</h2>
+      <p>擴充功能只在 <code>chatgpt.com</code>、<code>claude.ai</code>、<code>gemini.google.com</code> 上運作。它會讀取輸入框裡的文字（你按 <b>Mask</b> 時找出個資，或顯示找到幾處），以及 AI 回覆的文字（找出代號並在你的畫面上顯示原始值）。這些都在本機完成，你訊息的原文不會傳給 MaskVault 或 Terminal 3。</p>
+
+      <h2>哪些資料會離開你的瀏覽器</h2>
+      <div class="table-wrap"><table>
+        <tr><th>資料</th><th>時機</th><th>傳送對象</th></tr>
+        <tr><td>代號對照表（例如 <code>[NAME_1]</code> → 真實姓名），屬於個人資料</td><td>你遮罩文字時</td><td>MaskVault 伺服器，再轉交到你的 T3N 保險庫</td></tr>
+        <tr><td>要還原的代號清單（只有代號，不含 AI 回覆）</td><td>回覆中出現這台瀏覽器沒有的代號時</td><td>MaskVault 伺服器 → T3N，原始值傳回你的畫面</td></tr>
+        <tr><td>瀏覽器產生的隨機金鑰</td><td>未用 Email 登入時，第一次按 Mask</td><td>MaskVault 伺服器，用它以這台瀏覽器的訪客身分（DID）登入 T3N；伺服器不保存</td></tr>
+        <tr><td>你的 Email</td><td>只有你選擇用 Email 登入時</td><td>MaskVault 伺服器 → T3N，由 T3N 寄送一次性驗證碼</td></tr>
+      </table></div>
+      <p>MaskVault 伺服器轉送這些資料時會經手內容，但不會寫入硬碟或日誌，請求結束後也不留副本。伺服器架設在 Render。</p>
+
+      <h2>儲存了什麼、存在哪裡</h2>
+      <ul>
+        <li><b>你的 T3N 保險庫：</b>你封存的代號對照表，以你的 DID 存放在只有 MaskVault 合約能讀取的私人鍵值表裡，直到你刪除為止。</li>
+        <li><b>你的瀏覽器（擴充功能儲存空間）：</b>設定、自訂的「一律遮罩」字詞、訪客金鑰、登入權杖和 DID。對照表的工作副本只放在記憶體，關閉瀏覽器就會清除。</li>
+        <li><b>使用統計：</b>Terminal 3 的活動紀錄會記下每次合約呼叫的假名 DID，以及呼叫來自網站還是擴充功能。公開的<a href="/stats">統計頁</a>只顯示次數，不會顯示任何原始值。</li>
+      </ul>
+
+      <h2>誰會收到資料</h2>
+      <p>只有 Terminal 3（營運存放保險庫和寄送驗證碼的 T3N 網路）以及 Render（MaskVault 伺服器的主機商）。不會提供給其他人，也不會為了廣告、信用評估或任何與遮罩、還原無關的目的販售或轉移資料。</p>
+
+      <h2>刪除你的資料</h2>
+      <ul>
+        <li><b>擴充功能：</b>打開 MaskVault 彈出視窗，按 <b>Delete my vault data</b>，會刪除這台瀏覽器的 DID 封存過的所有對照表。</li>
+        <li><b>網站：</b>登入後按「刪除全部紀錄」。</li>
+        <li>移除擴充功能會刪掉它存在瀏覽器裡的所有資料；但已經封存在 T3N 保險庫的對照表會保留到你用上述方式刪除為止，不需要的話請先刪除再移除。</li>
+      </ul>
+
+      <h2>限制</h2>
+      <p>偵測是依規則比對，可能會漏掉內容。送出前請檢查遮罩後的文字，漏掉的可以加成自訂字詞。MaskVault 目前運作在 Terminal 3 的測試網路上。</p>
+
+      <h2>聯絡我們</h2>
+      <p>有問題或要提出請求，請到 <a href="https://github.com/17291856/maskvault/issues">github.com/17291856/maskvault/issues</a> 開 issue。原始碼也公開在同一個儲存庫。政策若有變動，會更新本頁內容和日期。</p>
+    </article>
+  </main>
+  <footer><a href="/">MaskVault</a> · built on Terminal 3 T3N · <a href="/stats">Public usage stats</a></footer>
+  <script src="/install.js"></script>
+</body>
+</html>

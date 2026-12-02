@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, rm, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ROOT } from '../server/t3.mjs';
+import { zipDir } from './zip.mjs';
 
 execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-extension.mjs')], { stdio: 'inherit' });
 
@@ -17,9 +18,5 @@ await mkdir(outDir, { recursive: true });
 await rm(zip, { force: true });
 
 // Files sit at the zip root; Windows "Extract All" puts them in a maskvault-extension folder.
-if (process.platform === 'win32') {
-  execFileSync('powershell.exe', ['-NoProfile', '-Command', `$ProgressPreference = 'SilentlyContinue'; Compress-Archive -Path '${path.join(ROOT, 'extension')}\\*' -DestinationPath '${zip}' -Force`], { stdio: 'inherit' });
-} else {
-  execFileSync('zip', ['-r', '-q', zip, '.'], { cwd: path.join(ROOT, 'extension'), stdio: 'inherit' });
-}
+await zipDir(path.join(ROOT, 'extension'), zip);
 console.log(`Packed MaskVault extension v${version} -> ${path.relative(ROOT, zip)}`);
