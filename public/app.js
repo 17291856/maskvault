@@ -66,7 +66,7 @@ const I18N = {
     confirmAll: 'Delete every record in your vault? This cannot be undone.', confirmOne: 'Delete this record?',
     sessionLabel: (d) => `Conversation ${d}`, err: 'Something went wrong', copyFail: 'Clipboard unavailable, copy it manually',
     typeNames: { NAME: 'Name', ID: 'National ID', PHONE: 'Phone', EMAIL: 'Email', CARD: 'Card', ADDRESS: 'Address', DOB: 'Birth date', PASSPORT: 'Passport', NHI: 'NHI card', ACCOUNT: 'Bank account', CUSTOM: 'Custom' },
-    sampleText: 'Tenant: Name: John Smith, DOB: 1990-05-17, Passport No. 312345678\nPhone 0912-345-678, Email: john.smith@example.com\nAddress: 臺北市大安區忠孝東路四段100巷5弄12號3樓\nCard 4111 1111 1111 1111\n\nPlease check this lease for clauses that are unfair to John Smith and draft a reply to the landlord.',
+    sampleText: "Hi, I'm John Smith (SSN 123-45-6789, phone +1 415-555-0132, email john.smith@example.com).\nI live at 221B Baker Street, Apt 4. DOB: 1990-05-17, Passport No. 312345678, card 4111 1111 1111 1111.\n\nPlease check my lease for unfair clauses and draft a reply to my landlord Ms. Emily Chen.",
   },
 };
 
@@ -322,7 +322,7 @@ function resumeSession(s) {
     label: s.label,
     vault: { version: 1, tokens: {} },
     sealed: new Set(),
-    startAfter: { ...s.types },
+    startAfter: { ...(s.max ?? s.types) }, // highest number used (contract >= 0.4), else counts
     remoteCount: s.count,
   };
   els.input.value = '';

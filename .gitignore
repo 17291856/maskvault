@@ -6,5 +6,6 @@ node_modules/
 data/
 contract/target/
 docs/telegram-to-terminal3.md
+docs/claude-next-steps.md
 extension/mask.js
 release/

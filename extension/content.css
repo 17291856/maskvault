@@ -6,6 +6,9 @@
   font: 600 13px/1 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
 }
 #mv-root .mv-btn:hover { background: #0d635c; }
+#mv-root .mv-btn.mv-has { background: #b45309; animation: mv-pulse 1.6s ease-in-out 2; }
+#mv-root .mv-btn.mv-has:hover { background: #92400e; }
+@keyframes mv-pulse { 50% { box-shadow: 0 0 0 6px rgb(180 83 9 / .25); } }
 #mv-root .mv-btn svg { width: 18px; height: 18px; }
 #mv-root .mv-pill {
   position: fixed; z-index: 2147483645; display: none; height: 26px; padding: 0 10px; border: 0; border-radius: 999px;

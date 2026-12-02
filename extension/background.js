@@ -9,7 +9,7 @@ const local = chrome.storage.local;
 const mem = chrome.storage.session;
 
 async function settings() {
-  const s = await local.get({ server: DEFAULT_SERVER, token: null, did: null, autoRestore: true, customTerms: '' });
+  const s = await local.get({ server: DEFAULT_SERVER, token: null, did: null, autoRestore: true, customTerms: '', signedOutAt: null });
   return s;
 }
 
@@ -21,7 +21,8 @@ async function api(path, body) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && token) await local.set({ token: null, did: null });
+  // Tell the user instead of silently falling back to browser-only mode.
+  if (res.status === 401 && token) await local.set({ token: null, did: null, signedOutAt: Date.now() });
   if (!res.ok) throw new Error(data.message || `Server error ${res.status}`);
   return data;
 }
@@ -40,7 +41,9 @@ async function remoteCounters() {
   if (cached.counters) return cached.counters;
   try {
     const { sessions = [] } = await api('/api/vault/sessions');
-    const counters = sessions.find((s) => s.session === SESSION_ID)?.types ?? {};
+    // Prefer the highest number used per type (contract >= 0.4 reports it); fall back to counts.
+    const row = sessions.find((s) => s.session === SESSION_ID);
+    const counters = row?.max ?? row?.types ?? {};
     await mem.set({ counters });
     return counters;
   } catch {
@@ -56,7 +59,7 @@ const handlers = {
     // sign-in is kept here and the popup reopens on the code step.
     const { pendingLogin } = await mem.get({ pendingLogin: null });
     const pendingEmail = pendingLogin && Date.now() - pendingLogin.at < 9 * 60_000 ? pendingLogin.email : null;
-    return { server: s.server, did: s.did, autoRestore: s.autoRestore, customTerms: s.customTerms, localCount: Object.keys(vault.tokens).length, pendingEmail };
+    return { server: s.server, did: s.did, autoRestore: s.autoRestore, customTerms: s.customTerms, localCount: Object.keys(vault.tokens).length, pendingEmail, signedOut: Boolean(s.signedOutAt) && !s.did };
   },
   async setSettings({ server, autoRestore, customTerms }) {
     const patch = {};
@@ -80,7 +83,7 @@ const handlers = {
     if (!pendingLogin) throw new Error('Sign-in expired. Request a new code.');
     try {
       const r = await api('/api/login/verify', { loginId: pendingLogin.loginId, code, client: 'extension' });
-      await local.set({ token: r.token, did: r.did });
+      await local.set({ token: r.token, did: r.did, signedOutAt: null });
       await mem.remove(['counters', 'pendingLogin']);
       return { did: r.did };
     } catch (e) {
@@ -90,7 +93,7 @@ const handlers = {
   },
   async logout() {
     await api('/api/logout', {}).catch(() => {});
-    await local.set({ token: null, did: null });
+    await local.set({ token: null, did: null, signedOutAt: null });
     await mem.clear();
     return { ok: true };
   },
@@ -104,8 +107,8 @@ const handlers = {
     const { vault, sealed } = await getVault();
     Object.assign(vault.tokens, tokens);
     await mem.set({ vault });
-    const { did } = await settings();
-    if (!did) return { sealed: 0, signedIn: false };
+    const { did, signedOutAt } = await settings();
+    if (!did) return { sealed: 0, signedIn: false, signedOut: Boolean(signedOutAt) };
     const fresh = Object.fromEntries(Object.entries(tokens).filter(([t]) => !sealed.includes(t)));
     if (!Object.keys(fresh).length) return { sealed: 0, signedIn: true };
     await api('/api/vault/seal', { session: SESSION_ID, label: 'Browser extension', tokens: fresh });

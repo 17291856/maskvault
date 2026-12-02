@@ -87,17 +87,40 @@
     toast.style.left = `${Math.max(8, Math.min(window.innerWidth - 340, r.right - 330))}px`;
   }
   // Editable AI cards (ChatGPT email / message drafts) are never rewritten, because the
-  // site could sync that text back to the AI. Instead each one gets a "Copy restored" pill
-  // that puts the real-data version on the clipboard.
-  const pills = new Map(); // editable element -> pill button
-  function placePills() {
+  // site could sync that text back to the AI. The whole card keeps its tokens (so it never
+  // shows a mix of real and masked text) and gets a "Copy restored" pill instead.
+  function cardOf(editable) {
     const box = composer();
-    const seen = new Set();
+    let el = editable;
+    for (let i = 0; i < 8 && el.parentElement; i++) {
+      const parent = el.parentElement;
+      if (box && parent.contains(box)) break;
+      el = parent;
+      const cs = getComputedStyle(el);
+      const rounded = parseFloat(cs.borderTopLeftRadius) >= 8;
+      const framed = parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none';
+      if (rounded && framed) return el;
+    }
+    return editable.parentElement?.parentElement ?? editable;
+  }
+
+  function editableCards() {
+    const box = composer();
+    const cards = new Set();
     for (const el of document.querySelectorAll('[contenteditable]:not([contenteditable="false"])')) {
-      if (el === box || el.closest('#mv-root') || el.contains(box) || !HAS_TOKEN.test(el.textContent)) continue;
+      if (el === box || el.closest('#mv-root') || (box && el.contains(box))) continue;
+      cards.add(cardOf(el));
+    }
+    return [...cards];
+  }
+
+  const pills = new Map(); // card element -> pill button
+  function placePills() {
+    const seen = new Set();
+    for (const el of editableCards()) {
+      if (!HAS_TOKEN.test(el.textContent)) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 120 || r.height < 16 || r.bottom < 0 || r.top > innerHeight) continue;
-      // Use the outermost editable so a card gets one pill, not one per field.
       if ([...seen].some((o) => o.contains(el))) continue;
       seen.add(el);
       let pill = pills.get(el);
@@ -112,8 +135,9 @@
         root.append(pill);
         pills.set(el, pill);
       }
-      pill.style.top = `${Math.max(8, r.top + 6)}px`;
-      pill.style.left = `${Math.max(8, r.right - 130)}px`;
+      // Sit just above the card's top-right corner so it never covers the card's text or icons.
+      pill.style.top = `${Math.max(8, r.top - 32)}px`;
+      pill.style.left = `${Math.max(8, r.right - 132)}px`;
       pill.style.display = 'block';
     }
     for (const [el, pill] of pills) {
@@ -146,9 +170,34 @@
     }
   }
 
+  // Live count: "Mask (3)" while the chat box holds unmasked personal data.
+  let lastText = null;
+  let customCache = { at: 0, terms: [] };
+  async function updateCount() {
+    const el = composer();
+    const text = el ? readText(el) : '';
+    if (text === lastText) return;
+    lastText = text;
+    if (!engine || !text.trim()) {
+      label.textContent = 'Mask';
+      btn.classList.remove('mv-has');
+      return;
+    }
+    if (Date.now() - customCache.at > 15_000) {
+      const ctx = await call('maskContext').catch(() => null);
+      customCache = { at: Date.now(), terms: (ctx?.customTerms ?? '').split(/[,，、\n]/).map((x) => x.trim()).filter((x) => x.length >= 2) };
+    }
+    const n = new Set(engine.mask(text, { customTerms: customCache.terms }).entities.map((e) => e.value)).size;
+    label.textContent = n ? `Mask (${n})` : 'Mask';
+    btn.classList.toggle('mv-has', n > 0);
+    btn.title = n ? `${n} personal detail${n === 1 ? '' : 's'} found. Click to mask before you send (Alt+M)` : 'Mask personal data in this message (Alt+M)';
+  }
+  load().catch(() => {});
+
   setInterval(() => {
     place();
     placePills();
+    updateCount().catch(() => {});
   }, 400);
   window.addEventListener('resize', place);
 
@@ -192,11 +241,14 @@
       const newPairs = Object.fromEntries(r.entities.map((e) => [e.token, e.value]));
       const res = await call('commit', { tokens: newPairs });
       vaultCache = null;
+      lastText = null;
       say(
         res.signedIn
           ? `Masked ${found} detail${found === 1 ? '' : 's'} · sealed in your T3 vault`
-          : `Masked ${found} detail${found === 1 ? '' : 's'} · map kept in this browser only (sign in to seal it in T3)`,
-        'ok',
+          : res.signedOut
+            ? `Masked ${found} detail${found === 1 ? '' : 's'} · you were signed out of your T3 vault, so the map stays in this browser. Click the MaskVault icon to sign in again.`
+            : `Masked ${found} detail${found === 1 ? '' : 's'} · map kept in this browser only (sign in to seal it in T3)`,
+        res.signedOut ? 'err' : 'ok',
       );
     } catch (e) {
       say(`MaskVault: ${e.message}`, 'err');
@@ -235,9 +287,11 @@
       const block = p?.closest(BLOCK);
       if (block && !p.closest(SKIP)) blocks.add(block);
     }
+    const cards = editableCards();
     const unknown = new Set();
     for (const block of blocks) {
       if (!HAS_TOKEN.test(block.textContent)) continue;
+      if (cards.some((c) => c.contains(block))) continue; // cards stay fully masked
       const nodes = [];
       const starts = [];
       let text = '';

@@ -81,6 +81,9 @@ pub struct SessionSummary {
     pub label: String,
     pub count: usize,
     pub types: BTreeMap<String, usize>,
+    /// Highest number used per type. Clients continue numbering from here, which stays
+    /// collision-free even when a session has gaps (counts alone would not).
+    pub max: BTreeMap<String, u32>,
     pub created: u64,
     pub updated: u64,
 }
@@ -215,15 +218,23 @@ pub fn merge(existing: Option<Session>, input: &SealInput, now: u64) -> Result<S
 
 pub fn summarize(session: &str, s: &Session) -> SessionSummary {
     let mut types = BTreeMap::new();
+    let mut max: BTreeMap<String, u32> = BTreeMap::new();
     for token in s.tokens.keys() {
-        let ty = token.trim_start_matches('[').rsplit_once('_').map(|(t, _)| t).unwrap_or("?");
+        let inner = token.trim_start_matches('[').trim_end_matches(']');
+        let (ty, n) = inner.rsplit_once('_').unwrap_or((inner, "0"));
         *types.entry(ty.to_string()).or_insert(0) += 1;
+        let n: u32 = n.parse().unwrap_or(0);
+        let m = max.entry(ty.to_string()).or_insert(0);
+        if n > *m {
+            *m = n;
+        }
     }
     SessionSummary {
         session: session.to_string(),
         label: s.label.clone(),
         count: s.tokens.len(),
         types,
+        max,
         created: s.created,
         updated: s.updated,
     }
@@ -426,6 +437,15 @@ mod tests {
         assert!(start.as_slice() <= b"abcd:s1".as_slice() && b"abcd:s1".as_slice() < end.as_slice());
         assert!(b"abce:s1".as_slice() >= end.as_slice());
         assert_eq!(session_id_from_key(b"abcd:s1").as_deref(), Some("s1"));
+    }
+
+    #[test]
+    fn summary_reports_highest_number_for_gapped_sessions() {
+        let s = Session { label: String::new(), created: 1, updated: 1, tokens: map(&[("[NAME_1]", "a"), ("[NAME_5]", "b"), ("[PHONE_2]", "c")]) };
+        let sum = summarize("s", &s);
+        assert_eq!(sum.types.get("NAME"), Some(&2));
+        assert_eq!(sum.max.get("NAME"), Some(&5));
+        assert_eq!(sum.max.get("PHONE"), Some(&2));
     }
 
     #[test]

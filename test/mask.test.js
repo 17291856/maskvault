@@ -56,6 +56,22 @@ test('self-introduced names', () => {
   assert.equal(r.masked, '我是[NAME_1]，手機 [PHONE_1]。我是學生，我叫[NAME_2]。');
 });
 
+test('English personal data', () => {
+  const text =
+    "Hi, I'm John Smith (SSN 123-45-6789, phone +1 415-555-0132, john.smith@example.com). " +
+    'I live at 221B Baker Street, Apt 4. Please email my landlord Ms. Emily Chen at (415) 555-0199.';
+  const r = mask(text);
+  for (const v of ['John Smith', '123-45-6789', '+1 415-555-0132', 'john.smith@example.com', '221B Baker Street, Apt 4', 'Emily Chen', '(415) 555-0199']) {
+    assert.ok(!r.masked.includes(v), `${v} should be masked: ${r.masked}`);
+  }
+  assert.equal(new Set(r.entities.map((e) => e.token)).size, 7);
+});
+
+test('does not mask ordinary English text', () => {
+  const text = "I'm happy to help. I'm writing software today. Meeting at 10:30 in Room 204, version 2.3.1, total 1,250 USD on 2026-12-02.";
+  assert.equal(mask(text).masked, text);
+});
+
 test('does not mask ordinary text', () => {
   const text = '請填寫姓名與電話。會議在 2025 年舉行，共 120 人參加，預算 3,000,000 元。';
   const r = mask(text);

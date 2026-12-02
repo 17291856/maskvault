@@ -203,6 +203,27 @@ const DETECTORS = [
       1,
     ),
 
+  // English self-introductions: "I'm John Smith", "My name is Emily Chen" (2-3 capitalised words)
+  (t) =>
+    collectGroup(t, `(?:\\bI am|\\bI'm|\\bI’m|\\bMy name is)\\s+([A-Z][a-z]+(?:[ -][A-Z][a-z]+){1,2})\\b`, 'g', TYPES.NAME, 1),
+
+  // English honorifics: "Ms. Emily Chen", "Mr Smith", "Dr. Jane Doe"
+  (t) => collectGroup(t, `\\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\\.?\\s+([A-Z][a-z]+(?:[ -][A-Z][a-z]+){0,2})\\b`, 'g', TYPES.NAME, 1),
+
+  // US Social Security number (rejects 000/666/9xx areas, 00 groups, 0000 serials)
+  (t) => collect(t, /(?<![\d-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\d-])/g, TYPES.ID),
+
+  // International / North American phones: +1 415-555-0132, (415) 555-0132, +44 20 7946 0958
+  (t) => collect(t, /(?<![\w+])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]\d{3,4}[\s.-]\d{3,4}(?![\w-])/g, TYPES.PHONE),
+
+  // English street addresses: "1600 Pennsylvania Ave", "221B Baker Street, Apt 4"
+  (t) =>
+    collect(
+      t,
+      /\b\d{1,6}[A-Z]?\s+(?:[A-Z][a-z]+\s){1,4}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Way|Court|Ct|Place|Pl)\b\.?(?:,?\s*(?:Apt|Suite|Unit)\.?\s*\w+)?/g,
+      TYPES.ADDRESS,
+    ),
+
   // Date of birth (labelled)
   (t) =>
     collectGroup(

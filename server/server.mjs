@@ -2,10 +2,10 @@
 // Zero framework dependencies (node:http). Request bodies are never logged.
 //   node server/server.mjs            (PORT defaults to 5188)
 import http from 'node:http';
-import { randomBytes, createHash } from 'node:crypto';
+import { randomBytes, createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { connectUserByEmail, loadConfig, invokeAsAgent, ROOT, NETWORK } from './t3.mjs';
+import { connectUserByEmail, loadConfig, invokeAsAgent, agentKey, ROOT, NETWORK } from './t3.mjs';
 import { t3Stats } from './stats-t3.mjs';
 
 const PORT = Number(process.env.PORT || 5188);
@@ -14,12 +14,37 @@ const PUBLIC_DIR = path.join(ROOT, 'public');
 const STATS_PATH = path.join(ROOT, 'data', 'stats.json');
 const MAX_BODY = 400_000;
 const LOGIN_TTL_MS = 10 * 60_000;
-const SESSION_TTL_MS = 12 * 60 * 60_000;
+const SESSION_TTL_MS = 30 * 24 * 60 * 60_000;
 
 const cfg = await loadConfig();
 if (!cfg?.contractName || !cfg?.agentDid) {
   console.error('config/t3.json incomplete: run `node scripts/setup.mjs` and `node scripts/agent.mjs` first.');
   process.exit(1);
+}
+
+// Sessions are stateless signed tokens, so a restart or a free-plan sleep never signs
+// anyone out. Vault calls only need the user's DID (the agent relays for it).
+// The signing key is SESSION_SECRET, or derived from the agent key when unset.
+const SESSION_KEY = createHash('sha256')
+  .update(`maskvault-session-v1|${process.env.SESSION_SECRET || (await agentKey())}`)
+  .digest();
+
+function issueToken(did) {
+  const hex = String(did).replace(/^did:t3n:/, '');
+  const exp = Math.floor((Date.now() + SESSION_TTL_MS) / 1000);
+  const body = `mv1.${hex}.${exp}`;
+  const sig = createHmac('sha256', SESSION_KEY).update(body).digest('base64url');
+  return `${body}.${sig}`;
+}
+
+function verifyToken(token) {
+  const m = String(token ?? '').match(/^mv1\.([0-9a-f]{40})\.(\d{9,11})\.([A-Za-z0-9_-]{43})$/);
+  if (!m) return null;
+  const expected = createHmac('sha256', SESSION_KEY).update(`mv1.${m[1]}.${m[2]}`).digest();
+  const given = Buffer.from(m[3], 'base64url');
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  if (Number(m[2]) * 1000 < Date.now()) return null;
+  return { did: `did:t3n:${m[1]}` };
 }
 
 // ---------- usage stats (pseudonymous: DIDs only, never emails or content) ----------
@@ -66,7 +91,6 @@ function publicStats() {
 
 // ---------- sign-in state ----------
 const pendingLogins = new Map(); // loginId -> { otp: deferred, done: Promise, created }
-const sessions = new Map(); // sid -> { t3n, did, created, lastUsed }
 const loginAttempts = new Map(); // ip -> [timestamps]
 
 function deferred() {
@@ -81,7 +105,6 @@ setInterval(() => {
     p.otp.reject(new Error('login expired'));
     pendingLogins.delete(id);
   }
-  for (const [sid, s] of sessions) if (now - s.lastUsed > SESSION_TTL_MS) sessions.delete(sid);
 }, 60_000).unref();
 
 function rateLimited(ip) {
@@ -128,12 +151,9 @@ function cookies(req) {
 }
 
 function currentSession(req) {
-  // Browser extension clients send `Authorization: Bearer <sid>`; the web UI uses the cookie.
-  const bearer = String(req.headers.authorization ?? '').match(/^Bearer\s+([a-f0-9]{48})$/)?.[1];
-  const sid = bearer ?? cookies(req).mv_sid;
-  const s = sid && sessions.get(sid);
-  if (s) s.lastUsed = Date.now();
-  return s ? { sid, ...s, ref: s } : null;
+  // Browser extension clients send `Authorization: Bearer <token>`; the web UI uses the cookie.
+  const bearer = String(req.headers.authorization ?? '').match(/^Bearer\s+(\S+)$/)?.[1];
+  return verifyToken(bearer ?? cookies(req).mv_sid);
 }
 
 // T3N errors can quote request data; only pass a short, generic message on.
@@ -141,7 +161,6 @@ function publicError(e) {
   // InvokeError carries a stable `reason` code and a fixed, secret-free message.
   const msg = `${e?.reason ?? ''} ${String(e?.message ?? e)}`;
   if (/InsufficientCredit/i.test(msg)) return { status: 402, error: 'insufficient_credit', message: 'Out of T3 credits.' };
-  if (/expired|SessionExpired|not authenticated/i.test(msg)) return { status: 401, error: 'session_expired', message: 'Please sign in again.' };
   if (/no such session/i.test(msg)) return { status: 404, error: 'no_session', message: 'This masking session is not in your vault.' };
   if (/invalid input|too large/i.test(msg)) return { status: 400, error: 'bad_request', message: msg.replace(/^.*?(invalid input|too large)/i, '$1').slice(0, 160) };
   return { status: e?.status ?? 502, error: 'vault_error', message: 'The vault call failed. Try again.' };
@@ -152,6 +171,10 @@ async function api(req, res, url) {
   // Behind a hosting proxy (Render, Fly) every request comes from the proxy; use the client IP it forwards.
   const forwarded = process.env.TRUST_PROXY ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() : '';
   const ip = forwarded || req.socket.remoteAddress || '?';
+
+  if (url.pathname === '/api/health' && req.method === 'GET') {
+    return send(res, 200, { ok: true, contract: cfg.contractName, version: cfg.contractVersion });
+  }
 
   if (url.pathname === '/api/stats' && req.method === 'GET') {
     // Prefer Terminal 3's activity log (survives restarts, checkable on T3N); fall back to local counts.
@@ -200,15 +223,14 @@ async function api(req, res, url) {
     if (typeof code !== 'string' || !/^\d{4,10}$/.test(code.trim())) return send(res, 400, { error: 'bad_code', message: 'Enter the code from the email.' });
     p.otp.resolve(code.trim());
     try {
-      const { t3n, did } = await p.done;
+      const { did } = await p.done;
       pendingLogins.delete(loginId);
-      const sid = randomBytes(24).toString('hex');
-      sessions.set(sid, { t3n, did, created: Date.now(), lastUsed: Date.now() });
+      const token = issueToken(did);
       track(did);
-      // The extension keeps the session id as a bearer token instead of a cookie.
-      if (client === 'extension') return send(res, 200, { did, token: sid });
+      // The extension keeps the token as a bearer token instead of a cookie.
+      if (client === 'extension') return send(res, 200, { did, token });
       return send(res, 200, { did }, {
-        'Set-Cookie': `mv_sid=${sid}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_MS / 1000}${process.env.SECURE_COOKIE ? '; Secure' : ''}`,
+        'Set-Cookie': `mv_sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_MS / 1000}${process.env.SECURE_COOKIE ? '; Secure' : ''}`,
       });
     } catch {
       pendingLogins.delete(loginId);
@@ -217,18 +239,16 @@ async function api(req, res, url) {
   }
 
   if (url.pathname === '/api/logout' && req.method === 'POST') {
-    const s = currentSession(req);
-    if (s) sessions.delete(s.sid);
+    // Stateless tokens: signing out clears the cookie; the extension discards its token.
     return send(res, 200, { ok: true }, { 'Set-Cookie': 'mv_sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' });
   }
 
-  const vault = url.pathname.match(/^\/api\/vault\/(seal|restore|sessions|forget|balance)$/);
+  const vault = url.pathname.match(/^\/api\/vault\/(seal|restore|sessions|forget)$/);
   if (vault) {
     const s = currentSession(req);
     if (!s) return send(res, 401, { error: 'signed_out', message: 'Sign in first.' });
     const op = vault[1];
     try {
-      if (op === 'balance') return send(res, 200, await s.t3n.getBalance());
       const body = req.method === 'POST' ? await readJson(req) : {};
       const input =
         op === 'seal' ? { session: body.session, label: body.label, tokens: body.tokens } :
@@ -240,7 +260,6 @@ async function api(req, res, url) {
       return send(res, 200, out);
     } catch (e) {
       const pe = publicError(e);
-      if (pe.status === 401) sessions.delete(s.sid);
       console.warn(`[vault] ${op} failed:`, e?.name, e?.status ?? '', e?.reason ?? '', String(e?.message ?? e).slice(0, 200).replace(/\[[A-Z]+_\d+\][^,}]*/g, '[…]'));
       return send(res, pe.status, pe);
     }

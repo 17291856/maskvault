@@ -21,6 +21,7 @@ function render(s) {
   $('autoRestore').checked = s.autoRestore;
   $('customTerms').value = s.customTerms;
   $('server').value = s.server;
+  if (s.signedOut) status('Your T3 vault session ended. Sign in again to keep sealing your maps.', true);
 }
 
 $('send').addEventListener('click', async () => {

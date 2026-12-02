@@ -5,7 +5,7 @@ services:
     plan: free
     buildCommand: npm ci --omit=dev
     startCommand: node server/server.mjs
-    healthCheckPath: /api/stats
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: "22"
@@ -16,5 +16,9 @@ services:
       - key: TRUST_PROXY
         value: "1"
       # The MaskVault agent API key. Enter it in the Render dashboard; never commit it.
+      # It also derives the session-signing key unless SESSION_SECRET is set.
       - key: MASKVAULT_AGENT_KEY
+        sync: false
+      # The developer (org admin) key: lets /api/stats read the T3N activity log.
+      - key: T3N_API_KEY
         sync: false
