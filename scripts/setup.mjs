@@ -25,7 +25,12 @@ if (prev.contractVersion === version && prev.contractName && prev.network === NE
   console.log('Registered:', res.name, 'id', res.contract_id, 'version', version);
 }
 
-const access = { only: [cfg.contractId] };
+// During an upgrade the live server still calls the previous version until it is
+// redeployed with the new config, so keep that version's access to the map for now.
+// Afterwards run `node scripts/map-access.mjs` to limit the map to the current version.
+const ids = [...new Set([cfg.contractId, prev.contractId].filter((id) => id !== undefined))];
+if (ids.length > 1) console.log(`Upgrade: map access kept for previous contract id ${prev.contractId} until scripts/map-access.mjs is run.`);
+const access = { only: ids };
 try {
   await tenant.maps.create({ tail: MAP_TAIL, visibility: 'private', writers: access, readers: access });
   console.log('Created map', MAP_TAIL);
