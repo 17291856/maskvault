@@ -120,6 +120,59 @@ function collectGroup(text, source, flags, type, group, validate) {
 // The 100 most common Taiwanese surnames (single character).
 const SURNAME_CHARS = '陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴周徐蘇葉莊呂江何蕭羅高簡潘朱鍾彭游詹胡施沈余趙盧梁顏柯孫魏翁戴范宋方鄧杜傅侯曹溫薛丁馬蔣唐卓藍馮姚石董紀歐程連古汪湯姜田康鄒白涂尤巫韓龔嚴袁鐘黎金阮陸倪夏童邵柳錢';
 
+// Two-character surnames (歐陽娜娜, 張簡..., 司馬...).
+const COMPOUND_SURNAMES = '歐陽|司馬|上官|諸葛|張簡|范姜|東方|皇甫|司徒|公孫|夏侯|尉遲|長孫|慕容|令狐';
+const CN_SURNAME = `(?:${COMPOUND_SURNAMES}|[${SURNAME_CHARS}])`;
+// Characters that almost never appear inside a given name; a candidate containing one is
+// really "surname + grammar" (王先生, 林的, 陳說) rather than a person.
+const NOT_IN_NAME = /[的了是在有和跟與說要會把被到給我你他她們這那也都就很太師市縣區鄉鎮路街號樓公司裡同]/;
+// "王先生" is surname + title; the honorific detector masks just 王.
+const HONORIFIC_IN = /先生|小姐|女士|太太|醫生|經理|教授|同學|^先|^小姐/;
+const COMPOUND_RE = new RegExp(`^(?:${COMPOUND_SURNAMES})`);
+const cnName = (v) => {
+  const given = COMPOUND_RE.test(v) ? v.slice(2) : v.slice(1);
+  return given.length >= 1 && !NOT_IN_NAME.test(given) && !HONORIFIC_IN.test(given);
+};
+// Who someone is to the writer: 媽媽林秀英, 同事張家豪, 寫信給王大明.
+const CN_RELATION =
+  '媽媽|爸爸|母親|父親|老媽|老爸|老婆|老公|太太|妻子|丈夫|先生|兒子|女兒|哥哥|姊姊|姐姐|弟弟|妹妹|爺爺|奶奶|外婆|外公|阿姨|叔叔|舅舅|伯伯|' +
+  '同事|同學|朋友|主管|老闆|上司|室友|男友|女友|男朋友|女朋友|未婚夫|未婚妻|客戶|房東|房客|鄰居|學生|老師|教授|醫生|醫師|律師|' +
+  '給|跟|和|與|找|問|叫|幫|陪|告訴|轉告|告知|提醒|通知|聯絡|拜託|叫做|名叫|收件人|寄件人|聯絡人';
+// Verbs/adverbs that commonly follow a name at the start of a clause: 陳志偉跟我借錢.
+const CN_AFTER_NAME = '跟|和|說|是|在|要|把|叫|也|都|會|有|很|一直|最近|今天|昨天|明天|已經|還|又|的|今年|去年|上週|下週|昨晚|剛剛|突然|竟然|好像|每天|常常|總是|從來|不|沒|想|打|問|借|欠|告|罵|請|找|幫';
+
+// Common English given names, used only to recognise "Firstname Lastname" or a lone
+// first name in a clear context (my wife Sarah, I'm Tom, Thanks, Robert).
+const FIRST_NAMES = new Set(
+  (
+    'James John Robert Michael William David Richard Joseph Thomas Charles Christopher Daniel Matthew Anthony Mark Donald Steven Paul Andrew Joshua ' +
+    'Kenneth Kevin Brian George Timothy Ronald Edward Jason Jeffrey Ryan Jacob Gary Nicholas Eric Jonathan Stephen Larry Justin Scott Brandon Benjamin ' +
+    'Samuel Gregory Alexander Frank Patrick Raymond Jack Dennis Jerry Tyler Aaron Jose Adam Nathan Henry Douglas Zachary Peter Kyle Ethan Walter Noah ' +
+    'Jeremy Christian Keith Roger Terry Gerald Harold Sean Austin Carl Arthur Lawrence Dylan Jesse Jordan Bryan Billy Joe Bruce Gabriel Logan Albert ' +
+    'Willie Alan Juan Wayne Elijah Randy Roy Vincent Ralph Eugene Russell Bobby Mason Philip Louis Liam Lucas Oliver Leo Owen Luke Isaac Caleb Hunter ' +
+    'Tom Tim Jim Mike Dave Dan Matt Chris Nick Alex Sam Ben Max Jake Josh Andy Tony Steve Rob Bob Ken Jeff Greg Pete Ted Ray Will ' +
+    'Mary Patricia Jennifer Linda Elizabeth Barbara Susan Jessica Sarah Karen Lisa Nancy Betty Margaret Sandra Ashley Kimberly Emily Donna Michelle ' +
+    'Carol Amanda Dorothy Melissa Deborah Stephanie Rebecca Sharon Laura Cynthia Kathleen Amy Angela Shirley Anna Brenda Pamela Emma Nicole Helen ' +
+    'Samantha Katherine Christine Debra Rachel Carolyn Janet Catherine Maria Heather Diane Ruth Julie Olivia Joyce Virginia Victoria Kelly Lauren ' +
+    'Christina Joan Evelyn Judith Megan Andrea Cheryl Hannah Jacqueline Martha Gloria Teresa Ann Sara Madison Frances Kathryn Janice Jean Abigail ' +
+    'Alice Julia Judy Sophia Grace Denise Amber Doris Marilyn Danielle Beverly Isabella Theresa Diana Natalie Brittany Charlotte Marie Kayla Alexis ' +
+    'Lori Ava Mia Chloe Zoe Lily Ella Sophie Lucy Kate Katie Jenny Jen Liz Beth Meg Becky Annie Ellie Priya Aisha Fatima Mohammed Muhammad Ahmed Ali ' +
+    'Wei Jun Hao Ming Mei Yuki Kenji Hiroshi Raj Arjun Rahul Anil Sunil Ivan Dmitri Sergei Olga Elena Carlos Luis Miguel Diego Sofia Lucia Carmen'
+  ).split(/\s+/),
+);
+const isFirstName = (v) => FIRST_NAMES.has(v.split(/[\s-]/)[0]);
+// Capitalised words that start sentences or headings, never a surname.
+const NOT_SURNAME = new Set(
+  'The A An And Or But If So To Of In On At For From With By As Is Are Was Were Be Been Has Have Had Do Does Did Can Could Will Would Should May Might Must I We You He She They It This That These Those My Our Your His Her Their Its Please Thanks Thank Hi Hello Dear Yes No Not Street Avenue Road Lane Drive Boulevard Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April June July August September October November December'.split(
+    ' ',
+  ),
+);
+const englishName = (v) => {
+  const parts = v.split(/[\s-]+/);
+  return parts.slice(1).every((p) => !NOT_SURNAME.has(p));
+};
+const CAP = "[A-Z][a-z]+(?:'[A-Z]?[a-z]+)?";
+
 const DETECTORS = [
   // Email
   (t) => collect(t, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, TYPES.EMAIL),
@@ -191,7 +244,7 @@ const DETECTORS = [
   (t) =>
     collectGroup(
       t,
-      `(?:姓名|名字|聯絡人|負責人|申請人|病患|患者|委託人|被保險人|要保人|立書人|立約人|承租人|出租人|甲方|乙方|收件人)${NAME_SEP}([${CJK}]{2,4})(?![${CJK}])`,
+      `(?:姓名|名字|聯絡人|負責人|申請人|病患|患者|委託人|被保險人|要保人|立書人|立約人|承租人|出租人|甲方|乙方|收件人|寄件人|戶名)${NAME_SEP}([${CJK}]{2,4})(?![${CJK}])`,
       'g',
       TYPES.NAME,
       1,
@@ -199,7 +252,7 @@ const DETECTORS = [
   (t) =>
     collectGroup(
       t,
-      `(?:姓名|名字|聯絡人|負責人|申請人|病患|患者|委託人|被保險人|要保人|立書人|立約人|承租人|出租人|甲方|乙方|收件人)${NAME_SEP}([${CJK}]{2,3})(?=[\\s,，、。;；()（）]|先生|小姐|女士|$)`,
+      `(?:姓名|名字|聯絡人|負責人|申請人|病患|患者|委託人|被保險人|要保人|立書人|立約人|承租人|出租人|甲方|乙方|收件人|寄件人|戶名)${NAME_SEP}([${CJK}]{2,3})(?=[\\s,，、。;；()（）]|先生|小姐|女士|$)`,
       'gm',
       TYPES.NAME,
       1,
@@ -228,7 +281,7 @@ const DETECTORS = [
   (t) =>
     collectGroup(
       t,
-      `(?:我是|我叫|本人|名叫|叫做|敝人)\\s?([${SURNAME_CHARS}][${CJK}]{1,2})(?=[，,。、；;！!？?\\s(（]|$)`,
+      `(?:我是|我叫|本人|名叫|叫做|敝人)\\s?(${CN_SURNAME}[${CJK}]{1,2})(?=[，,。、；;！!？?\\s(（的]|$)`,
       'gm',
       TYPES.NAME,
       1,
@@ -318,7 +371,7 @@ const DETECTORS = [
   (t) =>
     collectGroup(
       t,
-      `(?:出生日期|出生年月日|生日|出生|DOB|Date of birth|Birthday|born(?:\\s+on)?)(?:\\s*[:：]\\s*|\\s+(?:is\\s+)?)((?:民國\\s?\\d{2,3}\\s?年\\s?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?日)|(?:\\d{4}\\s?年\\s?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?日)|(?:\\d{2,4}[/.-]\\d{1,2}[/.-]\\d{1,2})|(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})|(?:\\d{1,2}(?:st|nd|rd|th)?\\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?,?\\s+\\d{4}))`,
+      `(?:出生日期|出生年月日|生日|出生|DOB|Date of birth|Birthday|born(?:\\s+on)?)(?:\\s*[:：]\\s*|\\s+(?:is\\s+)?)((?:民國\\s?\\d{2,3}\\s?年\\s?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?日)|(?:\\d{4}\\s?年\\s?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?日)|(?:\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{4})|(?:\\d{2,4}[/.-]\\d{1,2}[/.-]\\d{1,2})(?![\\d/-])(?!\\.\\d)|(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})|(?:\\d{1,2}(?:st|nd|rd|th)?\\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?,?\\s+\\d{4}))`,
       'gi',
       TYPES.DOB,
       1,
@@ -356,6 +409,129 @@ const DETECTORS = [
       TYPES.ACCOUNT,
       1,
     ),
+
+  // ---- Free-form names ----
+
+  // "Michael Thompson", "Jessica Alvarez": a known given name followed by 1-2 capitalised words.
+  (t) =>
+    collect(t, new RegExp(`\\b${CAP}(?:[ -]${CAP}){1,2}\\b`, 'g'), TYPES.NAME, {
+      validate: (v) => isFirstName(v) && englishName(v),
+    }),
+  // A lone given name in a clear context: "my wife Sarah", "I'm Tom", "Hi Emma,", "Thanks, Robert".
+  (t) =>
+    collectGroup(
+      t,
+      `\\b(?:(?:[Mm]y|[Oo]ur|[Hh]is|[Hh]er|[Yy]our|[Tt]heir)\\s+(?:wife|husband|son|daughter|sister|brother|mom|mother|dad|father|partner|boyfriend|girlfriend|fianc[eé]e?|friend|boss|manager|coworker|colleague|roommate|neighbou?r|kid|child|baby|grandma|grandpa|aunt|uncle|cousin|niece|nephew|tenant|landlord|client|student|teacher|doctor|lawyer)|I am|I'm|I’m|[Mm]y name is|[Cc]all me|[Tt]his is|[Hh]i|[Hh]ello|[Hh]ey|[Dd]ear)[,]?\\s+(${CAP})\\b`,
+      'g',
+      TYPES.NAME,
+      1,
+      (v) => isFirstName(v),
+    ),
+  // Letter sign-offs: "Sincerely,\nDavid Kim", "Thanks, Robert" (name must end the line).
+  (t) =>
+    collectGroup(
+      t,
+      `\\b(?:Sincerely|Best regards|Kind regards|Warm regards|Regards|Best wishes|Best|Thanks|Thank you|Many thanks|Cheers|Warmly|Respectfully|Yours truly|Yours sincerely|Love)\\s*[,!]?\\s*\\n?\\s*(${CAP}(?:[ -]${CAP}){0,2})[ \\t]*(?=\\n|$)`,
+      'gm',
+      TYPES.NAME,
+      1,
+      englishName,
+    ),
+  // "Dear Mrs. Okafor" is covered by honorifics; "Dear Priya Natarajan," by this:
+  (t) =>
+    collectGroup(t, `\\b(?:Dear|Attn:?|Attention:?)\\s+(${CAP}(?:[ -]${CAP}){1,2})\\b`, 'g', TYPES.NAME, 1, englishName),
+
+  // Chinese: a relation word right before a surname-led name: 媽媽林秀英, 寫信給王大明.
+  (t) =>
+    // Greedy: takes surname + 2 (the usual Taiwanese name); cnName rejects "林的" style grammar.
+    collectGroup(t, `(?:${CN_RELATION})\\s?(${CN_SURNAME}[${CJK}]{2})`, 'g', TYPES.NAME, 1, cnName),
+  // Chinese: name opening a clause, followed by a verb/adverb: 陳志偉跟我借了錢.
+  (t) =>
+    collectGroup(
+      t,
+      `(?:^|[。！？!?\\n，,；;：:「『（(\\s])(${CN_SURNAME}[${CJK}]{2})(?=${CN_AFTER_NAME})`,
+      'gm',
+      TYPES.NAME,
+      1,
+      cnName,
+    ),
+  // Chinese sign-off: 王小明 敬上.
+  (t) => collectGroup(t, `(${CN_SURNAME}[${CJK}]{1,2})\\s*(?:敬上|謹上|拜上|謹啟|敬啟|上$)`, 'gm', TYPES.NAME, 1, cnName),
+
+  // ---- Numbers written without separators or with a softer label ----
+
+  // Phones identified by a label: "my number is 4155550132", "公司電話 0223456789", "call 415 555 0132".
+  (t) =>
+    collectGroup(
+      t,
+      `(?:\\b(?:phone|mobile|cell|tel|telephone|number|call|text|whatsapp|line)\\b|電話|手機|市話|聯絡電話|專線|撥打|打給)(?:\\s*(?:number|no\\.?|#))?(?:\\s+(?:me|us|him|her))?\\s*(?:[:：]|is|at|on|是|為)?\\s*(\\+?\\d[\\d\\s().-]{7,16}\\d)(?![\\d-])`,
+      'gi',
+      TYPES.PHONE,
+      1,
+      (v) => {
+        const d = v.replace(/\D/g, '');
+        return d.length >= 8 && d.length <= 15;
+      },
+    ),
+  // Labelled SSN written with spaces or no separators.
+  (t) =>
+    collectGroup(
+      t,
+      `\\b(?:SSN|Social\\s+Security(?:\\s+(?:Number|No\\.?))?|ITIN)\\s*(?:[:：]|is|#)?\\s*(\\d{3}[\\s.]?\\d{2}[\\s.]?\\d{4})(?![\\d-])`,
+      'gi',
+      TYPES.ID,
+      1,
+    ),
+  // Medical record / routing / IBAN / plates / Taiwan business ID.
+  (t) =>
+    collectGroup(t, `\\b(?:MRN|medical\\s+record(?:\\s+(?:number|no\\.?))?|chart\\s+(?:number|no\\.?))\\s*(?:[:：#]|is)?\\s*([A-Za-z0-9-]{4,20})(?![A-Za-z0-9-])`, 'gi', TYPES.ID, 1, (v) => /\d/.test(v)),
+  (t) => collectGroup(t, `\\b(?:routing|ABA|sort\\s+code|SWIFT|BIC)(?:\\s+(?:number|no\\.?|code))?\\s*(?:[:：#]|is)?\\s*([A-Za-z0-9-]{6,11})(?![A-Za-z0-9-])`, 'gi', TYPES.ACCOUNT, 1, (v) => /\d/.test(v)),
+  (t) => collect(t, /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,3})?\b/g, TYPES.ACCOUNT, { validate: (v) => v.replace(/\s/g, '').length >= 15 }),
+  (t) => collectGroup(t, `(?:\\b(?:license|licence|number)\\s+plate|\\bplate(?:\\s+(?:number|no\\.?))?|\\bvehicle\\s+reg(?:istration)?|車牌(?:號碼)?)\\s*(?:[:：#]|is|是)?\\s*([A-Za-z0-9][A-Za-z0-9-]{3,9})(?![A-Za-z0-9-])`, 'gi', TYPES.ID, 1, (v) => /\d/.test(v)),
+  (t) => collectGroup(t, `(?:統編|統一編號|公司統編)${LABEL_SEP}(\\d{8})(?!\\d)`, 'g', TYPES.ID, 1),
+  // Bank account right after a bank name or transfer verb: 匯款到 822 中國信託 123-456-789012.
+  (t) => collectGroup(t, `(?:銀行|信託|郵局|農會|信合社|匯款|轉帳|戶頭|bank|Bank)\\D{0,10}?(\\d[\\d-]{8,20}\\d)(?!\\d)`, 'g', TYPES.ACCOUNT, 1),
+  // Passport written as "passport number is X12345678".
+  (t) => collectGroup(t, `\\b(?:passport)(?:\\s+(?:number|no\\.?|#))?\\s+(?:is|[:：])\\s*([A-Z0-9]{7,9})(?![A-Z0-9])`, 'gi', TYPES.PASSPORT, 1, (v) => /\d/.test(v)),
+  // UK postcode (SW1A 1AA, NW1 6XE).
+  (t) => collect(t, /\b(?:[A-Z]{1,2}\d[A-Z\d]?|GIR)\s\d[ABD-HJLNP-UW-Z]{2}\b/g, TYPES.ADDRESS),
+
+  // ---- Dates of birth in more phrasings ----
+  // "我生日是1991/3/5", "birthday is 3/5/1991", "生日為..."
+  (t) =>
+    collectGroup(
+      t,
+      `(?:出生日期|生日|DOB|date of birth|birthday|born(?:\\s+on)?)\\s*(?:是|為|[:：]|is)?\\s*(\\d{1,4}[/.-]\\d{1,2}[/.-]\\d{1,4}|\\d{4}\\s?年\\s?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?日|民國\\s?\\d{2,3}\\s?年\\s?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?日)(?![\\d/-])(?!\\.\\d)`,
+      'gi',
+      TYPES.DOB,
+      1,
+    ),
+  // Date followed by 出生 / 生: 民國八十年三月五日出生, 1991年3月5日生.
+  (t) =>
+    collectGroup(
+      t,
+      `((?:民國\\s?)?(?:\\d{2,4}|[〇零一二三四五六七八九十百]{2,4})\\s?年\\s?(?:\\d{1,2}|[一二三四五六七八九十]{1,3})\\s?月\\s?(?:\\d{1,2}|[一二三四五六七八九十]{1,3})\\s?[日號])\\s?(?:出生|生)`,
+      'g',
+      TYPES.DOB,
+      1,
+    ),
+
+  // ---- Secrets (not personal data, but nothing an AI should ever see) ----
+  (t) =>
+    collectGroup(t, `(?:\\b(?:password|passcode|passwd|pwd|PIN|passphrase)\\b|密碼|通關密語)\\s*(?:[:：=]|is|是|為)\\s*(\\S{3,64})`, 'gi', TYPES.CUSTOM, 1),
+  (t) =>
+    collect(
+      t,
+      /\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abposr]-[A-Za-z0-9-]{10,}|glpat-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/g,
+      TYPES.CUSTOM,
+    ),
+  (t) =>
+    collectGroup(t, `\\b(?:api[_ -]?key|secret|token|access[_ -]?key|private[_ -]?key|client[_ -]?secret)\\s*(?:[:：=]|is)\\s*["']?([A-Za-z0-9_\\-./+=]{16,})`, 'gi', TYPES.CUSTOM, 1),
+  // IPv4 addresses (octets 0-255).
+  (t) =>
+    collect(t, /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/g, TYPES.CUSTOM, {
+      validate: (v) => !/^(?:0\.0\.0\.0|127\.0\.0\.1|255\.255\.255\.\d+)$/.test(v),
+    }),
 ];
 
 
@@ -385,9 +561,13 @@ function propagate(text, spans) {
   for (const [value, type] of seen) {
     let from = 0;
     let idx;
+    // Latin values must stand alone, so "Tom" never masks the start of "Tomorrow".
+    const wordy = /^[A-Za-z0-9]/.test(value) || /[A-Za-z0-9]$/.test(value);
     while ((idx = text.indexOf(value, from)) !== -1) {
-      out.push({ start: idx, end: idx + value.length, value, type });
-      from = idx + value.length;
+      const end = idx + value.length;
+      const glued = wordy && (/[A-Za-z0-9]/.test(text[idx - 1] ?? '') || /[A-Za-z0-9]/.test(text[end] ?? ''));
+      if (!glued) out.push({ start: idx, end, value, type });
+      from = end;
     }
   }
   return out;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MaskVault",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Mask personal data in ChatGPT, Claude and Gemini before you send. AI replies are restored on your screen; the map is sealed in a Terminal 3 TEE vault.",
   "permissions": [
     "storage",
