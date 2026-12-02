@@ -6,6 +6,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { connectUserByEmail, loadConfig, invokeAsAgent, ROOT, NETWORK } from './t3.mjs';
+import { t3Stats } from './stats-t3.mjs';
 
 const PORT = Number(process.env.PORT || 5188);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -152,7 +153,15 @@ async function api(req, res, url) {
   const forwarded = process.env.TRUST_PROXY ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() : '';
   const ip = forwarded || req.socket.remoteAddress || '?';
 
-  if (url.pathname === '/api/stats' && req.method === 'GET') return send(res, 200, publicStats());
+  if (url.pathname === '/api/stats' && req.method === 'GET') {
+    // Prefer Terminal 3's activity log (survives restarts, checkable on T3N); fall back to local counts.
+    try {
+      return send(res, 200, await t3Stats(cfg));
+    } catch (e) {
+      console.warn('[stats] T3 activity log unavailable:', String(e?.message ?? e).slice(0, 120));
+      return send(res, 200, { ...publicStats(), source: 'local-memory' });
+    }
+  }
 
   if (url.pathname === '/api/me' && req.method === 'GET') {
     const s = currentSession(req);
@@ -225,7 +234,8 @@ async function api(req, res, url) {
         op === 'seal' ? { session: body.session, label: body.label, tokens: body.tokens } :
         op === 'restore' ? { session: body.session, text: body.text } :
         op === 'forget' ? (body.session ? { session: body.session } : {}) : {};
-      const out = await invokeAsAgent(cfg, op, input, s.did);
+      const client = /^Bearer\s/.test(String(req.headers.authorization ?? '')) ? 'extension' : 'web';
+      const out = await invokeAsAgent(cfg, op, input, s.did, client);
       track(s.did, op);
       return send(res, 200, out);
     } catch (e) {

@@ -55,7 +55,7 @@ export const agentKey = async () => (agentKeyCache ??= await envSecret('MASKVAUL
  * through T3N email OTP). The contract accepts a named subject only from this
  * agent's DID; credits are billed to the agent, so users need no T3 credits.
  */
-export async function invokeAsAgent(cfg, fn, input, subjectDid) {
+export async function invokeAsAgent(cfg, fn, input, subjectDid, client = 'web') {
   return invoke({
     baseUrl: getNodeUrl(),
     apiKey: await agentKey(),
@@ -63,7 +63,7 @@ export async function invokeAsAgent(cfg, fn, input, subjectDid) {
       contract_id: cfg.contractName,
       contract_version: cfg.contractVersion,
       function_name: fn,
-      input: subjectDid ? { ...input, subject: subjectDid } : input,
+      input: subjectDid ? { ...input, subject: subjectDid, client } : { ...input, client },
     },
   });
 }

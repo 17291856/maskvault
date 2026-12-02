@@ -6,8 +6,8 @@ const show = async (label, p) => {
   try { console.log(label, '->', JSON.stringify(await p)); }
   catch (e) { console.log(label, '-> refused:', e?.name ?? '', e?.status ?? '', e?.reason ?? '', String(e?.message ?? e).slice(0, 160)); }
 };
-await show('agent seal for subject', invokeAsAgent(cfg, 'seal', { session: 'probe', tokens: { '[NAME_1]': 'Probe' } }, subject));
-await show('agent restore for subject', invokeAsAgent(cfg, 'restore', { session: 'probe', text: 'Hi [NAME_1]' }, subject));
+await show('agent seal for subject', invokeAsAgent(cfg, 'seal', { session: 'probe', tokens: { '[NAME_1]': 'Probe' } }, subject, 'test'));
+await show('agent restore for subject', invokeAsAgent(cfg, 'restore', { session: 'probe', text: 'Hi [NAME_1]' }, subject, 'test'));
 const { t3n } = await connectDeveloper();
 await show('developer naming subject', callVault(t3n, cfg, 'sessions', { subject }));
-await show('agent forget for subject', invokeAsAgent(cfg, 'forget', {}, subject));
+await show('agent forget for subject', invokeAsAgent(cfg, 'forget', {}, subject, 'test'));

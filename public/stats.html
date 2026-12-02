@@ -15,19 +15,21 @@
   <main>
     <section class="hero">
       <h1>Public usage stats</h1>
-      <p>Pseudonymous counts only: T3N DIDs and call totals. No emails, no masked content, no mappings.</p>
+      <p id="sourceNote">Loading…</p>
     </section>
     <div class="stats-grid">
-      <div class="stat"><b id="dids">–</b><span>unique T3N DIDs signed in</span></div>
-      <div class="stat"><b id="active">–</b><span>DIDs that used the vault</span></div>
-      <div class="stat"><b id="calls">–</b><span>vault calls in the TEE</span></div>
+      <div class="stat"><b id="dids">–</b><span>unique T3N DIDs that used the vault</span></div>
+      <div class="stat"><b id="calls">–</b><span>vault calls run in the TEE</span></div>
+      <div class="stat"><b id="ext">–</b><span>calls from the browser extension</span></div>
     </div>
     <section class="card">
       <h2>Calls by function</h2>
       <table><tbody id="byFn"></tbody></table>
+      <h2 style="margin-top:20px">Calls by client</h2>
+      <table><tbody id="byClient"></tbody></table>
       <h2 style="margin-top:20px">New DIDs by day</h2>
       <table><tbody id="byDay"></tbody></table>
-      <p class="hint">Contract: <code id="contract"></code></p>
+      <p class="hint">Contract: <code id="contract"></code><br>Agent: <code id="agent"></code><br>Latest T3N activity entry: <code id="latest"></code><br>Updated: <span id="updated"></span></p>
     </section>
   </main>
   <script type="module" src="/stats.js"></script>

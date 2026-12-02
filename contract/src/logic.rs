@@ -85,11 +85,27 @@ pub struct SessionSummary {
     pub updated: u64,
 }
 
-/// Optional `subject` field present on every input.
+/// Optional fields present on every input: `subject` (relayer only) and `client`
+/// (where the call came from, e.g. "web" or "extension", for usage labels).
 #[derive(Debug, Deserialize, Default)]
 pub struct SubjectField {
     #[serde(default)]
     pub subject: Option<String>,
+    #[serde(default)]
+    pub client: Option<String>,
+}
+
+/// A short lowercase label for the activity log, or "unknown".
+pub fn client_label(client: Option<&str>) -> String {
+    match client {
+        Some(c) if !c.is_empty() && c.len() <= 16 && c.bytes().all(|b| b.is_ascii_lowercase() || b == b'-') => c.to_string(),
+        _ => "unknown".to_string(),
+    }
+}
+
+/// `did:t3n:<hex>` for the activity log: pseudonymous, never an email or a value.
+pub fn did_label(did: &[u8]) -> String {
+    format!("did:t3n:{}", hex::encode(did))
 }
 
 /// `did:t3n:<40 hex>` or bare 40-hex -> 20 raw bytes.
@@ -336,6 +352,15 @@ mod tests {
         assert!(resolve_subject(Some(&relayer), Some(&relayer), false, Some("did:t3n:xyz")).is_err());
         // no caller at all
         assert!(resolve_subject(None, None, false, None).is_err());
+    }
+
+    #[test]
+    fn labels_are_bounded() {
+        assert_eq!(client_label(Some("extension")), "extension");
+        assert_eq!(client_label(Some("Web")), "unknown");
+        assert_eq!(client_label(Some("a-very-long-client-name")), "unknown");
+        assert_eq!(client_label(None), "unknown");
+        assert_eq!(did_label(&[0xab, 0x01]), "did:t3n:ab01");
     }
 
     #[test]

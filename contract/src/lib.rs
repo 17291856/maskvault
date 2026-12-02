@@ -31,15 +31,20 @@ mod guest {
 
     /// Whose vault this call touches. On a delegated call the host sets calling-user-did
     /// to the grantor; only the MaskVault relayer may name a `subject` explicitly.
-    fn user(req: &GenericInput) -> Result<Vec<u8>, String> {
+    /// Returns the subject plus the labels every reply carries into the T3N activity log
+    /// (`user` = pseudonymous DID, `client` = where the call came from), which is what
+    /// the public usage page counts. The node strips `custom` from the response.
+    fn user(req: &GenericInput) -> Result<(Vec<u8>, String, String), String> {
         let requested: logic::SubjectField = logic::parse(input(req)).map_err(|e| e.to_string())?;
-        logic::resolve_subject(
+        let subject = logic::resolve_subject(
             tenant_context::calling_user_did().as_deref(),
             tenant_context::authenticated_did().as_deref(),
             tenant_context::is_delegated(),
             requested.subject.as_deref(),
         )
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+        let did = logic::did_label(&subject);
+        Ok((subject, did, logic::client_label(requested.client.as_deref())))
     }
 
     fn input(req: &GenericInput) -> &[u8] {
@@ -66,7 +71,7 @@ mod guest {
 
     impl Guest for Component {
         fn seal(req: GenericInput) -> Result<Vec<u8>, String> {
-            let user = user(&req)?;
+            let (user, did, client) = user(&req)?;
             let req: SealInput = logic::parse(input(&req)).map_err(|e| e.to_string())?;
             let key = logic::session_key(&user, &req.session);
             let merged = logic::merge(load(&key)?, &req, tenant_context::cluster_timestamp_secs()).map_err(|e| e.to_string())?;
@@ -77,12 +82,12 @@ mod guest {
             reply(json!({
                 "sealed": req.tokens.len(),
                 "total": merged.tokens.len(),
-                "custom": { "vault_op": "seal", "by": actor(), "pairs": req.tokens.len().to_string() },
+                "custom": { "vault_op": "seal", "by": actor(), "pairs": req.tokens.len().to_string(), "user": did, "client": client },
             }))
         }
 
         fn restore(req: GenericInput) -> Result<Vec<u8>, String> {
-            let user = user(&req)?;
+            let (user, did, client) = user(&req)?;
             let req: RestoreInput = logic::parse(input(&req)).map_err(|e| e.to_string())?;
             logic::validate_session_id(&req.session).map_err(|e| e.to_string())?;
             let session = load(&logic::session_key(&user, &req.session))?.ok_or_else(|| VaultError::NoSession.to_string())?;
@@ -92,12 +97,12 @@ mod guest {
                 "text": r.text,
                 "restored": r.restored,
                 "missing": r.missing,
-                "custom": { "vault_op": "restore", "by": actor(), "restored": r.restored.to_string() },
+                "custom": { "vault_op": "restore", "by": actor(), "restored": r.restored.to_string(), "user": did, "client": client },
             }))
         }
 
         fn sessions(req: GenericInput) -> Result<Vec<u8>, String> {
-            let user = user(&req)?;
+            let (user, did, client) = user(&req)?;
             let (start, end) = logic::user_range(&user);
             let rows = kv_store::scan(&vault_map(), &start, &end, logic::MAX_SESSIONS_LISTED)?;
             let mut list = Vec::with_capacity(rows.len());
@@ -107,11 +112,11 @@ mod guest {
                 list.push(logic::summarize(&id, &s));
             }
             list.sort_by(|a, b| b.updated.cmp(&a.updated));
-            reply(json!({ "sessions": list, "custom": { "vault_op": "sessions", "by": actor() } }))
+            reply(json!({ "sessions": list, "custom": { "vault_op": "sessions", "by": actor(), "user": did, "client": client } }))
         }
 
         fn forget(req: GenericInput) -> Result<Vec<u8>, String> {
-            let user = user(&req)?;
+            let (user, did, client) = user(&req)?;
             let req: ForgetInput = logic::parse(input(&req)).map_err(|e| e.to_string())?;
             let mut deleted = 0u32;
             match req.session {
@@ -131,7 +136,7 @@ mod guest {
                 }
             }
             logging::info("forget: sessions deleted")?;
-            reply(json!({ "deleted": deleted, "custom": { "vault_op": "forget", "by": actor() } }))
+            reply(json!({ "deleted": deleted, "custom": { "vault_op": "forget", "by": actor(), "user": did, "client": client } }))
         }
     }
 
