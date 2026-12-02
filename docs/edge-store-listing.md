@@ -1,5 +1,7 @@
 # Microsoft Edge Add-ons 上架資料
 
+> 2026-12-02 已送審 v0.3.3（Partner Center 帳號 a0902028305@gmail.com，個人帳號）。Store ID `0RDCKG0RKFX4`，Product ID `5fbf3562-d27f-42dd-9f42-dc3ee6ccb8dc`，CRX ID `piiginapaebdogbmflphibgibelldong`。
+
 Edge Add-ons 免費上架（不需要註冊費），只收 Manifest V3。
 
 ## 0. 送審前
@@ -53,7 +55,9 @@ Edge Add-ons 免費上架（不需要註冊費），只收 Manifest V3。
 **Display name**：MaskVault
 
 **Short description (EN)**
-> Mask personal data in ChatGPT, Claude and Gemini before you send. Replies are restored on your screen; the map is sealed in a TEE vault.
+> Mask personal data in ChatGPT, Claude and Gemini before you send. Replies are restored on your screen; the map stays in a TEE vault.
+
+（manifest 的 description 上限 132 字元，這句就是 manifest 裡的那句。）
 
 **Short description (繁中)**
 > 在 ChatGPT、Claude、Gemini 送出前遮罩個資，AI 回覆在你的畫面上自動還原，對照表封存在 TEE 保險庫。
