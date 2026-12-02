@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install MaskVault</title>
+  <meta name="description" content="Install the free MaskVault browser extension for ChatGPT, Claude and Gemini in about a minute.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .steps { counter-reset: step; list-style: none; padding: 0; display: grid; gap: 12px; max-width: 760px; }
+    .steps li { counter-increment: step; position: relative; padding: 14px 16px 14px 56px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .steps li::before { content: counter(step); position: absolute; left: 16px; top: 14px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; }
+    .steps b { display: block; margin-bottom: 2px; }
+    .steps p { margin: 0; color: var(--muted); font-size: 15px; }
+    kbd, .steps code { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+    .cta { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; background: var(--accent); color: var(--accent-ink); padding: 11px 18px; border-radius: 10px; font-weight: 600; margin: 8px 0 20px; }
+    .note { max-width: 760px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="6" fill="currentColor" opacity=".14"/><rect x="7" y="13" width="7" height="6" rx="2" fill="currentColor"/><rect x="17" y="13" width="8" height="6" rx="2" fill="currentColor" opacity=".55"/></svg><span>MaskVault</span></a>
+    <span class="badge">Free · open source</span>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>Install the extension</h1>
+      <p>A <b>Mask</b> button by the chat box on ChatGPT, Claude and Gemini. Personal data becomes tokens before you send, and the AI's reply is restored on your screen. Works in Chrome, Edge and Brave. About one minute.</p>
+    </section>
+
+    <a class="cta" href="https://github.com/17291856/maskvault/releases/latest/download/maskvault-extension.zip">Download MaskVault (zip, 18 KB)</a>
+
+    <ol class="steps">
+      <li><b>Unzip it</b><p>Right-click the downloaded file → <i>Extract All</i>. Keep the folder somewhere it will stay, for example Documents.</p></li>
+      <li><b>Open the extensions page</b><p>Type <code>chrome://extensions</code> in the address bar (Edge: <code>edge://extensions</code>) and press Enter.</p></li>
+      <li><b>Turn on Developer mode</b><p>The switch is in the top-right corner (in Edge, on the left).</p></li>
+      <li><b>Load unpacked</b><p>Click <i>Load unpacked</i> and choose the folder from step 1, the one that contains <code>manifest.json</code>.</p></li>
+      <li><b>Pin it and sign in (optional)</b><p>Click the puzzle icon, pin MaskVault, open it and sign in with your email. Signing in seals your map in a Terminal 3 TEE vault so nothing personal stays in the browser. Without signing in, the map lives in memory until you close the browser.</p></li>
+      <li><b>Use it</b><p>On ChatGPT, Claude or Gemini, write your message, then click <b>Mask</b> (or press <kbd>Alt</kbd>+<kbd>M</kbd>) and send. Tokens in the reply turn back into real values on your screen. For editable cards such as email drafts, click <b>Copy restored</b>.</p></li>
+    </ol>
+
+    <section class="how note">
+      <h2>Good to know</h2>
+      <ol>
+        <li>The extension only runs on chatgpt.com, claude.ai and gemini.google.com, and only talks to the MaskVault server.</li>
+        <li>Masking happens in your browser. The AI only ever receives tokens like <code>[NAME_1]</code>.</li>
+        <li>Chrome may show a "developer mode extensions" notice at startup. That is normal for extensions installed this way.</li>
+        <li>The source code is public: <a href="https://github.com/17291856/maskvault">github.com/17291856/maskvault</a>.</li>
+      </ol>
+    </section>
+  </main>
+  <footer><a href="/">MaskVault</a> · built on Terminal 3 T3N · <a href="/stats">Public usage stats</a></footer>
+</body>
+</html>

@@ -153,3 +153,9 @@ dialog .close { margin-top: 8px; }
 .stat span { color: var(--muted); font-size: 14px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+
+.ghost-link { color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 500; padding: 5px 12px; border: 1px solid var(--line); border-radius: 10px; white-space: nowrap; }
+.hero-cta { margin-top: 14px !important; }
+.cta-link { font-weight: 600; text-decoration: none; }
+.cta-link:hover { text-decoration: underline; }
+@media (max-width: 480px) { .ghost-link { display: none; } }

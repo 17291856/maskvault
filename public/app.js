@@ -3,7 +3,8 @@ import { mask, restore, TYPES } from '/mask.js';
 // ---------- i18n ----------
 const I18N = {
   zh: {
-    badge: 'T3N 測試網', signIn: '登入', signOut: '登出',
+    badge: 'T3N 測試網', signIn: '登入', signOut: '登出', getExt: '安裝擴充功能',
+    heroExt: '安裝免費的瀏覽器擴充功能：在 ChatGPT、Claude、Gemini 一鍵遮罩 →',
     heroTitle: '把個資遮好，再問 AI。',
     heroSub: '貼上合約、病歷、履歷或客訴信，MaskVault 會在你的瀏覽器裡把姓名、身分證、電話、地址換成代號。AI 回答後，再一鍵換回真實資料。對照表封存在 Terminal 3 的 TEE 保險庫，我們的中繼伺服器不儲存、不記錄。',
     s1Title: '貼上原文', sample: '放範例', s1Ph: '在這裡貼上要問 AI 的文字……', options: '遮罩設定',
@@ -35,7 +36,8 @@ const I18N = {
     sampleText: '立約人：王小明（以下簡稱甲方），身分證字號 A123456789，\n手機 0912-345-678，Email: ming.wang@example.com，\n住址：臺北市大安區忠孝東路四段100巷5弄12號3樓。\n甲方於晨光科技任職，薪資轉帳帳號：(812) 0012-3456-7890。\n\n請幫我檢查這份租屋合約有沒有對王小明不利的條款，並寫一封回信給房東陳美麗小姐。',
   },
   en: {
-    badge: 'T3N testnet', signIn: 'Sign in', signOut: 'Sign out',
+    badge: 'T3N testnet', signIn: 'Sign in', signOut: 'Sign out', getExt: 'Get the extension',
+    heroExt: 'Install the free browser extension: one click to mask in ChatGPT, Claude and Gemini →',
     heroTitle: 'Mask it first. Then ask the AI.',
     heroSub: 'Paste a contract, a medical note, a CV or a customer email. MaskVault swaps names, ID numbers, phones and addresses for tokens right in your browser. When the AI answers, restore the real values in one click. The mapping is sealed in a Terminal 3 TEE vault; our relay server never stores or logs it.',
     s1Title: 'Paste your text', sample: 'Try a sample', s1Ph: 'Paste what you want to ask the AI…', options: 'Masking options',
