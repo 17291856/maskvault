@@ -5,7 +5,7 @@ const I18N = {
   zh: {
     badge: 'T3N 測試網', signIn: '登入', signOut: '登出',
     heroTitle: '把個資遮好，再問 AI。',
-    heroSub: '貼上合約、病歷、履歷或客訴信，MaskVault 會在你的瀏覽器裡把姓名、身分證、電話、地址換成代號。AI 回答後，再一鍵換回真實資料。對照表鎖在 Terminal 3 的 TEE 保險庫，連我們也看不到。',
+    heroSub: '貼上合約、病歷、履歷或客訴信，MaskVault 會在你的瀏覽器裡把姓名、身分證、電話、地址換成代號。AI 回答後，再一鍵換回真實資料。對照表封存在 Terminal 3 的 TEE 保險庫，我們的中繼伺服器不儲存、不記錄。',
     s1Title: '貼上原文', sample: '放範例', s1Ph: '在這裡貼上要問 AI 的文字……', options: '遮罩設定',
     customLabel: '也要遮的詞（用逗號分隔，例如公司名、專案代號）', customPh: '晨光科技, Bluefin', customHint: '這些詞只存在你這台瀏覽器。',
     maskedTitle: '遮罩後（可以安心貼給 AI）', copyMasked: '複製遮罩後文字',
@@ -18,6 +18,7 @@ const I18N = {
     how2: '對照表（例如 [NAME_1] → 王小明）封存在 Terminal 3 的可信執行環境（TEE）。保險庫合約沒有對外連網的能力，資料出不去。',
     how3: '還原在 TEE 裡做完才回傳結果，對照表本身從不離開保險庫，每一次存取都留下不可竄改的紀錄。',
     how4: '隨時可以一鍵刪除你的全部紀錄。',
+    how5: '老實說明：新的 Terminal 3 帳號沒有 credits，無法自己呼叫保險庫，所以目前由 MaskVault 伺服器代為轉送。伺服器只在記憶體中轉交、不寫入硬碟、不記錄內容；合約只接受 MaskVault 代理代他人操作。等 Terminal 3 開放免 credits 授權，就會改成由你自己的身分直接呼叫。',
     footer: 'MaskVault · 建構於 Terminal 3 T3N', statsLink: '公開使用數據',
     loginTitle: '登入 T3 保險庫', loginSub: 'Terminal 3 會寄一組驗證碼到你的信箱，登入後你會有自己的去中心化身分（DID）。',
     sendCode: '寄驗證碼', codeLabel: '驗證碼', verify: '登入', cancel: '取消',
@@ -36,7 +37,7 @@ const I18N = {
   en: {
     badge: 'T3N testnet', signIn: 'Sign in', signOut: 'Sign out',
     heroTitle: 'Mask it first. Then ask the AI.',
-    heroSub: 'Paste a contract, a medical note, a CV or a customer email. MaskVault swaps names, ID numbers, phones and addresses for tokens right in your browser. When the AI answers, restore the real values in one click. The mapping is sealed in a Terminal 3 TEE vault that even we cannot read.',
+    heroSub: 'Paste a contract, a medical note, a CV or a customer email. MaskVault swaps names, ID numbers, phones and addresses for tokens right in your browser. When the AI answers, restore the real values in one click. The mapping is sealed in a Terminal 3 TEE vault; our relay server never stores or logs it.',
     s1Title: 'Paste your text', sample: 'Try a sample', s1Ph: 'Paste what you want to ask the AI…', options: 'Masking options',
     customLabel: 'Extra terms to mask (comma-separated, e.g. company or project names)', customPh: 'Acme Corp, Bluefin', customHint: 'These terms stay in this browser only.',
     maskedTitle: 'Masked (safe to paste into any AI)', copyMasked: 'Copy masked text',
@@ -49,6 +50,7 @@ const I18N = {
     how2: 'The mapping (e.g. [NAME_1] → Jane Doe) is sealed in a Terminal 3 trusted execution environment. The vault contract has no network access, so the data cannot leave.',
     how3: 'Restoring runs inside the TEE and returns only the result. The mapping itself never leaves the vault, and every access is written to a tamper-evident log.',
     how4: 'Delete all of your records at any time.',
+    how5: 'Honest note: new Terminal 3 accounts have no credits to call the vault themselves, so the MaskVault server relays your calls today. It passes data through memory only, writes nothing to disk and logs no content, and the contract accepts a named user only from the MaskVault agent. Once T3 supports zero-credit delegation, calls will go straight from your own identity.',
     footer: 'MaskVault · built on Terminal 3 T3N', statsLink: 'Public usage stats',
     loginTitle: 'Sign in to your T3 vault', loginSub: 'Terminal 3 emails you a code. Signing in gives you your own decentralised identity (DID).',
     sendCode: 'Email me a code', codeLabel: 'Code', verify: 'Sign in', cancel: 'Cancel',

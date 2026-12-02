@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "MaskVault",
+  "version": "0.1.0",
+  "description": "Mask personal data in ChatGPT, Claude and Gemini before you send. AI replies are restored on your screen; the map is sealed in a Terminal 3 TEE vault.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "http://localhost:5188/*",
+    "http://127.0.0.1:5188/*",
+    "https://*.onrender.com/*"
+  ],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    {
+      "matches": ["https://chatgpt.com/*", "https://claude.ai/*", "https://gemini.google.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["mask.js"],
+      "matches": ["https://chatgpt.com/*", "https://claude.ai/*", "https://gemini.google.com/*"]
+    }
+  ],
+  "action": { "default_popup": "popup.html", "default_title": "MaskVault" },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "commands": {
+    "mask-composer": {
+      "suggested_key": { "default": "Alt+M" },
+      "description": "Mask personal data in the chat box"
+    }
+  }
+}

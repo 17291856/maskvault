@@ -127,7 +127,9 @@ function cookies(req) {
 }
 
 function currentSession(req) {
-  const sid = cookies(req).mv_sid;
+  // Browser extension clients send `Authorization: Bearer <sid>`; the web UI uses the cookie.
+  const bearer = String(req.headers.authorization ?? '').match(/^Bearer\s+([a-f0-9]{48})$/)?.[1];
+  const sid = bearer ?? cookies(req).mv_sid;
   const s = sid && sessions.get(sid);
   if (s) s.lastUsed = Date.now();
   return s ? { sid, ...s, ref: s } : null;
@@ -183,7 +185,7 @@ async function api(req, res, url) {
   }
 
   if (url.pathname === '/api/login/verify' && req.method === 'POST') {
-    const { loginId, code } = await readJson(req);
+    const { loginId, code, client } = await readJson(req);
     const p = pendingLogins.get(loginId);
     if (!p) return send(res, 400, { error: 'no_login', message: 'Sign-in expired. Request a new code.' });
     if (typeof code !== 'string' || !/^\d{4,10}$/.test(code.trim())) return send(res, 400, { error: 'bad_code', message: 'Enter the code from the email.' });
@@ -194,6 +196,8 @@ async function api(req, res, url) {
       const sid = randomBytes(24).toString('hex');
       sessions.set(sid, { t3n, did, created: Date.now(), lastUsed: Date.now() });
       track(did);
+      // The extension keeps the session id as a bearer token instead of a cookie.
+      if (client === 'extension') return send(res, 200, { did, token: sid });
       return send(res, 200, { did }, {
         'Set-Cookie': `mv_sid=${sid}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_MS / 1000}${process.env.SECURE_COOKIE ? '; Secure' : ''}`,
       });

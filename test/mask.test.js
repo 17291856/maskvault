@@ -51,6 +51,11 @@ test('surname + honorific inside running Chinese text', () => {
   assert.equal(r.masked, '並寫一封回信給房東[NAME_1]小姐，副本給[NAME_2]先生。');
 });
 
+test('self-introduced names', () => {
+  const r = mask('我是王小明，手機 0912-345-678。我是學生，我叫陳美麗。');
+  assert.equal(r.masked, '我是[NAME_1]，手機 [PHONE_1]。我是學生，我叫[NAME_2]。');
+});
+
 test('does not mask ordinary text', () => {
   const text = '請填寫姓名與電話。會議在 2025 年舉行，共 120 人參加，預算 3,000,000 元。';
   const r = mask(text);
@@ -88,6 +93,11 @@ test('a vault keeps tokens stable across several pastes', () => {
 test('startAfter continues numbering for a resumed remote session', () => {
   const r = mask('姓名：陳美麗，手機 0912-345-678', { startAfter: { NAME: 4 } });
   assert.equal(r.masked, '姓名：[NAME_5]，手機 [PHONE_1]');
+});
+
+test('numbers already used in the text are skipped even without a vault', () => {
+  const r = mask('請回信給[NAME_1]小姐。我是王小明，手機 0912-345-678，舊號碼 [PHONE_2]');
+  assert.equal(r.masked, '請回信給[NAME_1]小姐。我是[NAME_2]，手機 [PHONE_3]，舊號碼 [PHONE_2]');
 });
 
 test('existing tokens in the text are not re-masked', () => {

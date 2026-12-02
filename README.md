@@ -45,6 +45,18 @@ Built for the [Terminal 3 Build+Scale Agent Micro Grant](https://dorahacks.io/ha
 - Because the agent relays for users, users trust the MaskVault server to pass their own DID. The contract still guarantees that only the MaskVault agent can act for a named subject. If T3N adds a zero-credit delegation path for end users, `seal`/`restore` already work on delegated calls (the subject is then the grantor, enforced by the host).
 - Detection is pattern-based. Review the masked text before you paste it; add anything it missed as a custom term.
 
+## Browser extension (ChatGPT, Claude, Gemini)
+
+The extension removes the copy-paste loop. A **Mask** button sits by the chat box on chatgpt.com, claude.ai and gemini.google.com (or press **Alt+M**): it swaps personal data in your draft for tokens before you send. Tokens in the AI's reply are restored on your screen only (dotted underline), so the AI never sees the real values.
+
+- Signed out: the map lives in the browser's memory (`chrome.storage.session`) and is gone when the browser closes.
+- Signed in (email OTP in the popup): each new pair is sealed into your T3 vault. Reopen an old chat after a restart and the unknown tokens are restored inside the TEE in one batched call, so nothing personal has to stay on the laptop.
+
+```bash
+node scripts/build-extension.mjs   # copies src/mask.js into extension/, draws icons
+# chrome://extensions → Developer mode → Load unpacked → select extension/
+```
+
 ## Run it locally
 
 Requirements: Node.js 22+, a T3N developer key from <https://www.terminal3.io/claim-page>. Building the contract also needs Rust with the `wasm32-wasip2` target.
@@ -83,6 +95,7 @@ On Windows machines where application control blocks Rust build scripts, `contra
 ```text
 src/mask.js          masking + restore engine (browser and Node)
 public/              web UI (English / 中文), stats page
+extension/           Chrome extension (MV3) for ChatGPT, Claude, Gemini
 server/server.mjs    static files, email-OTP sign-in, vault API, usage stats
 server/t3.mjs        T3N helpers: developer session, user OTP session, agent relay
 contract/            Rust TEE contract (seal / restore / sessions / forget)

@@ -29,7 +29,7 @@
   <main>
     <section class="hero">
       <h1 data-i18n="heroTitle">Mask it first. Then ask the AI.</h1>
-      <p data-i18n="heroSub">Paste a contract, a medical note, a CV or a customer email. MaskVault swaps names, ID numbers, phones and addresses for tokens right in your browser. When the AI answers, restore the real values in one click. The mapping is sealed in a Terminal 3 TEE vault that even we cannot read.</p>
+      <p data-i18n="heroSub">Paste a contract, a medical note, a CV or a customer email. MaskVault swaps names, ID numbers, phones and addresses for tokens right in your browser. When the AI answers, restore the real values in one click. The mapping is sealed in a Terminal 3 TEE vault; our relay server never stores or logs it.</p>
     </section>
 
     <div class="flow">
@@ -102,6 +102,7 @@
         <li data-i18n="how2">The mapping (e.g. [NAME_1] → Jane Doe) is sealed in a Terminal 3 trusted execution environment. The vault contract has no network access, so the data cannot leave.</li>
         <li data-i18n="how3">Restoring runs inside the TEE and returns only the result. The mapping itself never leaves the vault, and every access is written to a tamper-evident log.</li>
         <li data-i18n="how4">Delete all of your records at any time.</li>
+        <li data-i18n="how5">Honest note: new Terminal 3 accounts have no credits to call the vault themselves, so the MaskVault server relays your calls today. It passes data through memory only, writes nothing to disk and logs no content, and the contract accepts a named user only from the MaskVault agent. Once T3 supports zero-credit delegation, calls will go straight from your own identity.</li>
       </ol>
     </section>
   </main>

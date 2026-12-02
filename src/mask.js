@@ -193,6 +193,16 @@ const DETECTORS = [
       1,
     ),
 
+  // Self-introductions: 我是王小明, 我叫陳美麗, 本人林志明 (surname-led, 2-3 chars)
+  (t) =>
+    collectGroup(
+      t,
+      `(?:我是|我叫|本人|名叫|叫做|敝人)\\s?([${SURNAME_CHARS}][${CJK}]{1,2})(?=[，,。、；;！!？?\\s(（]|$)`,
+      'gm',
+      TYPES.NAME,
+      1,
+    ),
+
   // Date of birth (labelled)
   (t) =>
     collectGroup(
@@ -300,7 +310,10 @@ export function mask(text, opts = {}) {
   // `startAfter` ({ NAME: 3, ... }) continues numbering for a session whose values
   // live only in the remote vault, so new tokens never collide with sealed ones.
   const counters = { ...(opts.startAfter ?? {}) };
-  for (const token of Object.keys(vault.tokens)) {
+  // Tokens already in the text (e.g. a draft masked earlier) are taken even if this vault
+  // does not know them, so a new value never reuses their number.
+  const inText = [...input.matchAll(TOKEN_RE)].map((m) => m[0]);
+  for (const token of [...Object.keys(vault.tokens), ...inText]) {
     const type = token.slice(1, token.lastIndexOf('_'));
     const n = Number(token.slice(token.lastIndexOf('_') + 1, -1));
     counters[type] = Math.max(counters[type] ?? 0, n);
