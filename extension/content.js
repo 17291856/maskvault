@@ -151,16 +151,25 @@
     }
   }
 
+  // The card's own text fields only (subject, body), not its button labels.
+  function cardText(card) {
+    const fields = [...card.querySelectorAll('[contenteditable]:not([contenteditable="false"])')];
+    const outer = fields.filter((f) => !fields.some((o) => o !== f && o.contains(f)));
+    const text = outer.map((f) => f.innerText.trim()).filter(Boolean).join('\n\n');
+    return text || card.innerText;
+  }
+
   async function copyRestored(el) {
     try {
       const { restore } = await load();
       if (!vaultCache) vaultCache = await call('localVault').catch(() => ({ tokens: {} }));
-      let r = restore(el.innerText, vaultCache);
+      const source = cardText(el);
+      let r = restore(source, vaultCache);
       const missing = [...new Set([...r.restored.matchAll(LOOSE)].map(canon))];
       if (missing.length && state.did) {
         const { values } = await call('restoreRemote', { tokens: missing });
         Object.assign(vaultCache.tokens, values);
-        r = restore(el.innerText, vaultCache);
+        r = restore(source, vaultCache);
       }
       await navigator.clipboard.writeText(r.restored);
       const left = [...r.restored.matchAll(LOOSE)].length;
