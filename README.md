@@ -60,6 +60,8 @@ node scripts/build-extension.mjs   # copies src/mask.js into extension/, draws i
 # chrome://extensions → Developer mode → Load unpacked → select extension/
 ```
 
+**Edge users**: install it in one click from [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/piiginapaebdogbmflphibgibelldong). Chrome and Brave users load it manually from the latest [GitHub release](https://github.com/17291856/maskvault/releases/latest).
+
 To publish in Microsoft Edge Add-ons, run `node scripts/package-store.mjs`. It writes `release/maskvault-store.zip` (only `maskvault.onrender.com` in `host_permissions`, no localhost) and a store logo. The listing text, permission notes and reviewer steps are in [docs/edge-store-listing.md](docs/edge-store-listing.md). Privacy policy: <https://maskvault.onrender.com/privacy>.
 
 ## Run it locally
