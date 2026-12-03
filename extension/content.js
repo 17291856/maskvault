@@ -286,7 +286,29 @@
     panel.replaceChildren();
   };
 
-  function openPanel(items, onConfirm) {
+  // Live preview of the whole message: masked parts show their token, unticked parts stay as typed.
+  function renderPreview(box, text, all, remask, skip, toggle) {
+    const kept = all.filter((e) => skip.has(e.value)).map((e) => ({ ...e, kept: true }));
+    const masked = remask([...skip]).entities.map((e) => ({ ...e, kept: false }));
+    const spans = [...kept, ...masked].sort((a, b) => a.start - b.start);
+    const parts = [];
+    let at = 0;
+    for (const s of spans) {
+      if (s.start < at) continue;
+      if (s.start > at) parts.push(document.createTextNode(text.slice(at, s.start)));
+      const m = document.createElement('span');
+      m.className = s.kept ? 'mv-pv-kept' : 'mv-pv-mask';
+      m.textContent = s.kept ? s.value : s.token;
+      m.title = s.kept ? 'Kept as is. Click to mask.' : `${s.value} · click to keep as is`;
+      m.addEventListener('click', (e) => { e.preventDefault(); toggle(s.value); });
+      parts.push(m);
+      at = s.end;
+    }
+    if (at < text.length) parts.push(document.createTextNode(text.slice(at)));
+    box.replaceChildren(...parts);
+  }
+
+  function openPanel(items, onConfirm, preview) {
     const el = composer();
     const r = el?.getBoundingClientRect();
     panel.replaceChildren();
@@ -308,10 +330,17 @@
       const tag = document.createElement('span');
       tag.className = 'mv-review-tag';
       tag.textContent = TYPE_LABEL[it.type] ?? it.type;
-      row.append(cb, val, tag);
+      const stateEl = document.createElement('span');
+      stateEl.className = 'mv-review-state';
+      row.append(cb, val, tag, stateEl);
       list.append(row);
-      return { cb, it };
+      return { cb, it, row, stateEl };
     });
+    const pvLabel = document.createElement('div');
+    pvLabel.className = 'mv-review-sub';
+    pvLabel.innerHTML = 'What the AI will see <span class="mv-key mv-pv-mask">masked</span> <span class="mv-key mv-pv-kept">kept</span>';
+    const pv = document.createElement('div');
+    pv.className = 'mv-review-preview';
     const hint = document.createElement('div');
     hint.className = 'mv-review-hint';
     hint.textContent = 'Missed something? Select it, right-click → "MaskVault: always mask".';
@@ -328,6 +357,17 @@
       const n = boxes.filter((b) => b.cb.checked).length;
       ok.textContent = n ? `Mask ${n}` : 'Mask none';
       ok.disabled = n === 0;
+      for (const b of boxes) {
+        b.row.classList.toggle('mv-off', !b.cb.checked);
+        b.stateEl.textContent = b.cb.checked ? 'masked' : 'kept';
+      }
+      if (preview) {
+        const skip = new Set(boxes.filter((b) => !b.cb.checked).map((b) => b.it.value));
+        renderPreview(pv, preview.text, preview.all, preview.remask, skip, (value) => {
+          const b = boxes.find((x) => x.it.value === value);
+          if (b) { b.cb.checked = !b.cb.checked; refresh(); }
+        });
+      }
     };
     boxes.forEach((b) => b.cb.addEventListener('change', refresh));
     refresh();
@@ -339,7 +379,7 @@
     });
     cancel.addEventListener('click', closePanel);
     actions.append(cancel, ok);
-    panel.append(head, list, hint, actions);
+    panel.append(head, list, ...(preview ? [pvLabel, pv] : []), hint, actions);
     panel.classList.add('show');
     if (r) {
       panel.style.left = `${Math.max(8, Math.min(window.innerWidth - 380, r.right - 372))}px`;
@@ -377,7 +417,11 @@
       if (wantReview) {
         const seen = new Map();
         for (const e of preview.entities) if (!seen.has(e.value)) seen.set(e.value, e);
-        return openPanel([...seen.values()], (skip) => applyMask(el, text, { ...opts, skipValues: skip }));
+        return openPanel([...seen.values()], (skip) => applyMask(el, text, { ...opts, skipValues: skip }), {
+          text,
+          all: preview.entities,
+          remask: (skip) => mask(text, { ...opts, skipValues: skip }),
+        });
       }
       return applyMask(el, text, opts);
     } catch (e) {

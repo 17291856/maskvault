@@ -17,18 +17,27 @@
 }
 #mv-root .mv-pill:hover { background: #0d635c; }
 #mv-root .mv-review {
-  position: fixed; z-index: 2147483647; display: none; width: 364px; max-height: 60vh; overflow: hidden;
+  position: fixed; z-index: 2147483647; display: none; width: 364px; max-height: 78vh; overflow: hidden;
   flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #fff; color: #14181f;
   box-shadow: 0 10px 32px rgb(0 0 0 / .22); border: 1px solid #e3e6eb;
   font: 13px/1.4 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
 }
 #mv-root .mv-review.show { display: flex; }
 #mv-root .mv-review-head { font-weight: 600; }
-#mv-root .mv-review-list { overflow: auto; display: grid; gap: 4px; max-height: 42vh; }
+#mv-root .mv-review-list { overflow: auto; display: grid; gap: 4px; max-height: 30vh; }
 #mv-root .mv-review-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: #f6f7f9; cursor: pointer; }
 #mv-root .mv-review-row input { accent-color: #0f766e; width: 16px; height: 16px; margin: 0; flex: none; }
 #mv-root .mv-review-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; }
 #mv-root .mv-review-tag { flex: none; font-size: 11px; color: #0f766e; background: #e6f4f2; border-radius: 999px; padding: 1px 8px; }
+#mv-root .mv-review-row.mv-off .mv-review-val { text-decoration: line-through; color: #8a93a1; }
+#mv-root .mv-review-state { flex: none; width: 46px; text-align: right; font-size: 11px; font-weight: 600; color: #0f766e; }
+#mv-root .mv-review-row.mv-off .mv-review-state { color: #b45309; }
+#mv-root .mv-review-sub { font-size: 12px; font-weight: 600; color: #5b6472; display: flex; align-items: center; gap: 6px; }
+#mv-root .mv-review-preview { overflow: auto; max-height: 24vh; padding: 8px 10px; border-radius: 8px; border: 1px solid #e3e6eb; white-space: pre-wrap; word-break: break-word; line-height: 1.7; }
+#mv-root .mv-pv-mask, #mv-root .mv-pv-kept { border-radius: 5px; padding: 1px 4px; cursor: pointer; }
+#mv-root .mv-pv-mask { background: #0f766e; color: #fff; font: 600 12px ui-monospace, Consolas, monospace; }
+#mv-root .mv-pv-kept { background: #fef3c7; color: #92400e; outline: 1px dashed #d97706; }
+#mv-root .mv-key { font-weight: 600; font-size: 11px; cursor: default; }
 #mv-root .mv-review-hint { color: #5b6472; font-size: 12px; }
 #mv-root .mv-review-actions { display: flex; justify-content: flex-end; gap: 8px; }
 #mv-root .mv-review-actions button { font: 600 13px system-ui, sans-serif; border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid #e3e6eb; }
@@ -40,6 +49,9 @@
   #mv-root .mv-review-row { background: #0f1216; }
   #mv-root .mv-review-tag { background: #11302c; color: #2dd4bf; }
   #mv-root .mv-review-hint { color: #9aa3b0; }
+  #mv-root .mv-review-sub { color: #9aa3b0; }
+  #mv-root .mv-review-preview { border-color: #2a3039; background: #0f1216; }
+  #mv-root .mv-pv-kept { background: #3a2a0c; color: #fbbf24; }
   #mv-root .mv-review-cancel { background: #171b21; color: #e8ebf0; border-color: #2a3039; }
 }
 #mv-root .mv-toast {
