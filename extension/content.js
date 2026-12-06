@@ -103,7 +103,9 @@
 
   function composer() {
     const list = document.querySelectorAll(
-      '#prompt-textarea[contenteditable]:not([contenteditable="false"]), div.ProseMirror[contenteditable]:not([contenteditable="false"]), div.ql-editor[contenteditable]:not([contenteditable="false"])',
+      '#prompt-textarea[contenteditable]:not([contenteditable="false"]), div.ProseMirror[contenteditable]:not([contenteditable="false"]), div.ql-editor[contenteditable]:not([contenteditable="false"]), ' +
+        // Logged-out ChatGPT uses a plain <textarea> instead of the ProseMirror editor.
+        'textarea#prompt-textarea, textarea#mobile-composer-prompt, textarea[name="prompt"]',
     );
     // The chat box is the lowest editor on screen; AI-generated cards (e.g. ChatGPT's
     // email card) also use ProseMirror but sit above it.
@@ -262,10 +264,21 @@
   window.addEventListener('resize', place);
 
   // ---------- masking ----------
-  const readText = (el) => el.innerText.replace(/\n\n/g, '\n').replace(/\n+$/, '');
+  const isField = (el) => el instanceof HTMLTextAreaElement;
+  const readText = (el) => (isField(el) ? el.value : el.innerText.replace(/\n\n/g, '\n')).replace(/\n+$/, '');
 
   function writeText(el, text) {
     el.focus();
+    if (isField(el)) {
+      // execCommand keeps the edit in the page's undo stack and fires a real input event,
+      // so React-controlled textareas pick up the new value.
+      el.select();
+      if (!document.execCommand('insertText', false, text)) {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, text);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      return;
+    }
     const sel = window.getSelection();
     const range = document.createRange();
     range.selectNodeContents(el);
